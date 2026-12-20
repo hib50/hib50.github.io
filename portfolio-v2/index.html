@@ -1,15 +1,53 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="Design concept for Hassan Iqbal's new engineering portfolio."><title>Hassan Iqbal — Portfolio V2 | Under Construction</title><link rel="stylesheet" href="preview.css"></head>
-<body><header class="nav wrap"><a class="wordmark" href="#top" aria-label="Hassan Iqbal homepage">H.I<span> / </span>ENGINEERING</a><nav aria-label="Preview navigation"><a href="#work">Work</a><a href="#about">About</a><a href="../leadership.html">Leadership</a><a href="../index.html">Live portfolio ↗</a></nav></header>
-<main id="top" class="wrap">
-<div class="notice"><span class="dot"></span><span>Portfolio V2 — Under construction</span><span class="notice-end">Design preview · not the live homepage</span></div>
-<section class="hero"><div class="hero-copy"><p class="kicker">MECHATRONICS · TORONTO METROPOLITAN UNIVERSITY</p><h1>Building things<br>that <em>sense.</em><br>Think. Move.</h1><p class="lede">I'm Hassan Iqbal, a mechatronics engineering student interested in autonomous robotics, embedded electronics, and experimental validation. I build at the intersection of hardware and software.</p><a class="button" href="#work">Explore my engineering work <span>↘</span></a></div><div class="hero-art" aria-label="Abstract technical illustration of interconnected sensing, logic and actuation"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="central"><span>H.I.</span><small>SYSTEM INTEGRATION</small></div><div class="signal s1">SENSE<span>01</span></div><div class="signal s2">PROCESS<span>02</span></div><div class="signal s3">ACTUATE<span>03</span></div><div class="art-caption">EMBEDDED SYSTEMS / ROBOTICS / VALIDATION</div></div></section>
-<section id="work"><div class="heading"><div><p class="kicker">SELECTED PROJECTS</p><h2>Engineering in practice.</h2></div><p>Case studies across research, controls, electronics, robotics and computer vision.</p></div>
-<div class="workgrid"><article class="work-card lead sunrise"><a class="photo" href="../daylight-harvesting.html"><img src="../project-assets/daylight-source.jpg" alt="Actual light-isolated daylight validation testbed"></a><div class="info"><p class="category">RESEARCH / COMPLETED</p><h3>Adaptive Daylight Harvesting</h3><p>Independent optical measurement, automated data capture and energy-demand modeling.</p><p class="metric">~20–30% <small>modeled savings</small></p><a href="../daylight-harvesting.html">Read case study ↗</a></div></article>
-<article class="work-card lead pathfinder"><a class="photo" href="../rover.html"><img src="../project-assets/rover-ir-array.jpg" alt="Actual Pathfinder IR sensor hardware"></a><div class="info"><p class="category">AUTONOMOUS SYSTEMS / COMPLETED</p><h3>Pathfinder</h3><p>Microprocessor firmware, closed-loop heading correction and reactive navigation.</p><p class="metric">&lt;40 s <small>maze traversal</small></p><a href="../rover.html">Read case study ↗</a></div></article>
-<article class="work-card motion"><a class="photo" href="../ecobright-phase1.html"><img src="../physical-test-setup.jpeg" alt="Motion-sensing lighting validation setup" loading="lazy"></a><div class="info"><p class="category">TEST &amp; VALIDATION / COMPLETED</p><h3>Motion-Sensing LED Validation</h3><p>Automated occupancy simulation and scenario-based energy analysis.</p><a href="../ecobright-phase1.html">Read case study ↗</a></div></article>
-<article class="work-card hand"><a class="photo" href="../robotic-hand.html"><img src="../elixir-robotic-hand-hq-v2.jpg" alt="ELIXIR laboratory robotic hand" loading="lazy"></a><div class="info"><p class="category">ROBOTICS RESEARCH / EARLY STAGE</p><h3>Self-Identifying Robotic Hand</h3><p>Reconfigurable robotics for space exploration and embodied intelligence.</p><a href="../robotic-hand.html">Explore research ↗</a></div></article>
-<article class="work-card circuit"><a class="photo" href="../pcb.html"><img src="../rp2040-kicad-original-layout.png" alt="RP2040 board PCB layout in KiCad" loading="lazy"></a><div class="info"><p class="category">EMBEDDED HARDWARE / DESIGN</p><h3>RP2040 Multi-Sensor Board</h3><p>Custom sensor-board architecture, regulation, flash and USB-C.</p><a href="../pcb.html">Read case study ↗</a></div></article>
-<article class="work-card vision"><a class="photo" href="../turret.html"><img src="../turret-pi-laser.png" alt="Technical image from the gesture-controlled robotic system project" loading="lazy"></a><div class="info"><p class="category">COMPUTER VISION / COMPLETED</p><h3>Gesture-Controlled Robotic System</h3><p>Camera-based hand gestures and embedded servo commands.</p><a href="../turret.html">Read case study ↗</a></div></article></div></section>
-<section class="about" id="about"><div><p class="kicker">ABOUT ME</p><h2>Engineer.<br>Researcher.<br>Builder.</h2></div><div><p>I’m in my third year of Mechatronics Engineering at Toronto Metropolitan University. Through my research at ELIXIR Lab and engineering projects, I'm interested in how sensing, control, electronics, and mechanics combine to make real systems reliable.</p><div class="tools"><span>Arduino / AVR</span><span>ESP32</span><span>RP2040</span><span>Python / C++</span><span>MATLAB</span><span>KiCad</span><span>SolidWorks</span><span>Experimental validation</span></div><a class="button" href="https://github.com/hib50" rel="noopener">GitHub ↗</a></div></section>
-</main><footer class="wrap foot"><span>Hassan Iqbal © 2026</span><span>Portfolio V2 · Preview only</span><a href="../index.html">Return to current portfolio ↗</a></footer></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#10161a">
+<title>Hassan's Lab — Hassan Iqbal</title>
+<link rel="stylesheet" href="./preview.css?v=lab1">
+<link rel="preload" as="image" href="./assets/entrance.jpg">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script defer src="./lab.js?v=lab1"></script>
+<script type="module" src="./scene.js?v=lab1"></script>
+</head>
+<body>
+<div id="app" data-mode="entrance">
+  <main class="viewport" id="viewport" aria-label="Interactive conceptual engineering lab">
+    <div class="photo entrance-photo"></div><div class="photo interior-photo"></div><div class="photo station-photo" id="station-photo"></div>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="grading" aria-hidden="true"></div>
+    <div class="loading" id="loading" role="status">
+      <div class="loading-mark"><span class="light-trail"></span><span class="mark-text">HI<span>.</span></span></div>
+      <p>Hassan's Lab</p><span id="loading-status" class="loading-caption">Preparing the scene</span>
+    </div>
+    <header class="header">
+      <a class="identity" href="./" aria-label="Restart Hassan's Lab"><span class="identity-mark">HI<span>.</span></span><span><strong>Hassan Iqbal</strong><small>Mechatronics Engineering</small></span></a>
+      <div class="header-right"><span class="preview"><i></i> In development</span><a class="plain-link" href="../">Current portfolio <span aria-hidden="true">↗</span></a></div>
+    </header>
+    <section class="entry-ui" aria-label="Lab entrance">
+      <div class="entry-content">
+        <div class="entry-title"><h1>Welcome to<br>Hassan's Lab.</h1><p>Scan your card to enter.</p></div>
+        <button id="access-card" class="access-card" type="button" aria-label="Scan visitor card and enter the lab">
+          <span class="card-top"><span>VISITOR</span><svg width="25" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M15 8c3 3 3 9 0 12M19 5c5 5 5 13 0 18M23 2c7 7 7 17 0 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14" r="2" fill="currentColor"/></svg></span>
+          <span class="chip" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="card-name">HASSAN'S LAB</span><span class="card-bottom"><span>ACCESS CARD</span><b>SCAN <span>→</span></b></span>
+        </button>
+      </div>
+      <div class="entry-footer"><span class="scan-status" id="scan-status"><i></i> Awaiting card</span><button class="text-button" id="skip-entry">Skip entrance <span>→</span></button></div>
+    </section>
+    <section class="tour-ui" aria-label="Lab tour" inert>
+      <div class="tour-heading"><div class="tour-eyebrow"><span id="station-number">01</span><span class="rule"></span><span id="station-total">07</span></div><h1 id="station-title">The lab</h1><p id="station-subtitle">A space for designing, building and testing.</p></div>
+      <aside id="station-panel" class="station-panel"><div class="panel-line"></div><h2 id="panel-title"></h2><p id="panel-description"></p><div id="panel-links"></div></aside>
+      <div class="tour-footer">
+        <div class="navigation-label"><span>Explore the lab</span><span id="tour-hint">Scroll or select a station</span></div>
+        <nav id="station-rail" aria-label="Lab stations"></nav>
+        <div class="tour-actions"><button class="icon-button" id="prev-station" aria-label="Previous station">←</button><button class="icon-button next" id="next-station" aria-label="Next station">→</button><button class="text-button exit" id="restart-tour">Back to entrance</button></div>
+      </div>
+    </section>
+    <div id="live-status" class="sr-only" aria-live="polite"></div>
+  </main>
+</div>
+<noscript><div class="no-script">This preview requires JavaScript. <a href="../">View the current portfolio.</a></div></noscript>
+</body>
+</html>
