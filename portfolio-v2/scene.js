@@ -45,7 +45,7 @@ function update(now){
     if(k>=1){const done=tween.resolve;tween=null;done();}
   }
   if(doorTween){dirty=true;const k=Math.min(1,(now-doorTween.start)/doorTween.duration),e=k*k*(3-2*k);left.position.x=THREE.MathUtils.lerp(doorTween.from,doorTween.to,e);right.position.x=-left.position.x;if(k>=1){const done=doorTween.resolve;doorTween=null;done();}}
-  if(dirty){if(composer)composer.render();else renderer.render(scene,camera);dirty=false;}
+  if(dirty){if(composer)composer.render();else renderer.render(scene,camera);dirty=false;window.labUI?.updateHotspots();}
 }
 function resize(){if(!renderer)return;const w=canvas.clientWidth,h=canvas.clientHeight;camera.aspect=w/h;camera.fov=w/h<.8?80:62;camera.updateProjectionMatrix();renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);dirty=true;}
 async function load(){
@@ -59,13 +59,13 @@ async function load(){
   scene.add(new THREE.AmbientLight(0xc4c8ec,.12));
   // Dim architectural cove lighting with cool blue-violet wall wash,
   // and neutral local workbench lighting (not global fluorescent brightness).
-  point(0x6488ff,21,-3.3,3.15,2.9,6);point(0x6488ff,21,3.3,3.15,2.9,6);
+  point(0xff2648,48,-3.3,2.65,2.9,6);point(0xff2648,48,3.3,2.65,2.9,6);
   point(0x90baff,35,0,2.93,1.0,6);
-  for(const x of [-2.15,2.15])point(0x647dff,11,x,1.48,.53,3);
+  for(const x of [-2.15,2.15])point(0xff263c,28,x,1.48,.53,3);
   point(0x9b56ff,10,3.5,1.2,.52,4);point(0xffcba3,15,0,3.24,2.9,7);
   for(const y of [1.75,4.2,6.7,9.1])for(const x of [-4.25,4.25])point(0xd5dcff,25,x,3.2,-y,6.5);
   for(const y of [2.05,5.05,8.05])point(0x95b3ff,28,0,3.21,-y,5.6);
-  for(const x of [-5.66,5.66])for(const y of [3.1,7.15]){point(0x6c3aff,15,x,3.1,-y,4.1);point(0x467bff,12,x,1.05,-y,3.8);}
+  for(const x of [-5.66,5.66])for(const y of [3.1,7.15]){point(0x6c3aff,15,x,3.1,-y,4.1);point(0xff2447,24,x,1.05,-y,3.8);}
   point(0xe1e8ff,19,-4.2,1.95,-3.15,3.2);point(0xdcecff,12,4.2,1.65,-3.35,3.1);point(0xa7c9ff,18,0,2.65,-8.5,4.4);
   point(0xb8cef9,14,-4.86,1.58,-6.62,1.27);point(0xb8cef9,14,-3.97,1.58,-6.62,1.27);
   // Two inexpensive shadow-casting task lights give the room grounded geometry.
@@ -75,13 +75,13 @@ async function load(){
   }
   shadowKey(0,3.38,3.0,0,1.3,0,0xcbd9ff,21);
   shadowKey(0,3.38,-4.1,0,.8,-5.4,0xd0e9ff,32);
-  const responses=await Promise.all([0,1,2,3].map(i=>fetch('./assets/night/lab-0'+i+'.bin')));
+  const manifest=await window.labAssets();const responses=await Promise.all(manifest.modelParts.map(f=>fetch('./assets/portal/'+f)));
   if(responses.some(r=>!r.ok))throw new Error('3D asset unavailable');
   const buffers=await Promise.all(responses.map(r=>r.arrayBuffer()));
   const total=buffers.reduce((a,b)=>a+b.byteLength,0),compressed=new Uint8Array(total);let offset=0;
   for(const b of buffers){compressed.set(new Uint8Array(b),offset);offset+=b.byteLength;}
   let data=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  model=await new Promise((resolve,reject)=>new GLTFLoader().parse(data,'./assets/night/',resolve,reject));
+  model=await new Promise((resolve,reject)=>new GLTFLoader().parse(data,'./assets/portal/',resolve,reject));
   scene.add(model.scene);
   left=model.scene.getObjectByName('DoorLeft');right=model.scene.getObjectByName('DoorRight');led=model.scene.getObjectByName('ScannerLED');if(led?.material)originalLed=led.material;
   // Batch repeated Blender components without changing their geometry or materials.
@@ -109,7 +109,11 @@ async function load(){
   setPose({p:v(0,1.72,5.43),t:entrance.t});resize();window.addEventListener('resize',resize);update(performance.now());
   window.labScene={
     async enter(skip){setLed(true);if(skip){await animateDoors(true,0);await animatePose(route[0],0);return;}await animateDoors(true,1050);await animatePose(route[0],1750);},
-    goTo(index){animatePose(route[index],index===0?950:1450);},
+    project(p){const pt=v(...p);camera.updateMatrixWorld();const local=pt.clone().applyMatrix4(camera.matrixWorldInverse);if(local.z>-.08)return null;pt.project(camera);return{x:(pt.x*.5+.5)*canvas.clientWidth,y:(.5-pt.y*.5)*canvas.clientHeight,depth:-local.z};},
+    scannerScreen(){return this.project([2.68,1.45,.497]);},
+    focus(spot){const pose=route[spot.route]||route[0];animatePose({p:pose.p,t:v(...spot.p)},1350);},
+    unfocus(){},
+
     look(dx,dy){
       if(tween?.resolve)tween.resolve();tween=null;
       const direction=look.clone().sub(camera.position).normalize();
@@ -121,7 +125,7 @@ async function load(){
     },
     reset(){if(tween?.resolve)tween.resolve();tween=null;animateDoors(false,0);setLed(false);setPose(entrance);}
   };
-  if(window.labUI?.entered){await window.labScene.enter(true);window.labScene.goTo(window.labUI.station);}
+  if(window.labUI?.entering&&!window.labUI?.entered){while(window.labUI.entering)await new Promise(r=>setTimeout(r,80));}if(window.labUI?.entered){await window.labScene.enter(true);}
   window.labReady?.(true);
   if(!window.labUI?.entered)animatePose(entrance,1600);
  }catch(err){console.warn('3D mode unavailable; displaying Blender renders.',err);if(frame)cancelAnimationFrame(frame);composer?.dispose();renderer?.dispose();window.labReady?.(false);}

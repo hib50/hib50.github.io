@@ -15,12 +15,16 @@ def render(name):
     selected=os.environ.get('LAB_VIEWS','')
     if selected and name not in selected.split(','): return
     s.render.filepath=os.path.join(base,'assets',name);bpy.ops.render.render(write_still=True)
-s.camera=bpy.data.objects['Entrance Camera'];render('entrance-open.jpg')
+s.camera=bpy.data.objects['Entrance Camera']
+bpy.data.objects['DoorLeft'].location.x=-2.05;bpy.data.objects['DoorRight'].location.x=2.05
+render('entrance-mid.jpg')
+bpy.data.objects['DoorLeft'].location.x=-3.02;bpy.data.objects['DoorRight'].location.x=3.02
+render('entrance-open.jpg')
 # A true 360 degree equirectangular view for browsers without WebGL.
 cam=bpy.data.objects['Lab Camera'];s.camera=cam
 cam.location=(0,1.2,1.92);cam.rotation_euler=(Vector((0,6,1.92))-Vector(cam.location)).to_track_quat('-Z','Y').to_euler()
 cam.data.type='PANO';cam.data.panorama_type='EQUIRECTANGULAR'
-s.render.resolution_x=2000;s.render.resolution_y=1000;s.render.resolution_percentage=100;s.cycles.samples=26;s.render.image_settings.quality=76
+s.render.resolution_x=3000;s.render.resolution_y=1500;s.render.resolution_percentage=100;s.cycles.samples=23;s.render.image_settings.quality=73
 render('panorama.jpg')
 cam.data.type='PERSP';cam.data.lens=22
 s.render.resolution_x=1440;s.render.resolution_y=900;s.render.resolution_percentage=55;s.cycles.samples=32;s.render.image_settings.quality=80

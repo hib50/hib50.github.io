@@ -1,130 +1,103 @@
 (() => {
 'use strict';
-const $ = id => document.getElementById(id);
-const app = $('app'), viewport = $('viewport'), rail = $('station-rail');
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const stations = [
-  {title:'The lab', label:'Overview', subtitle:'Mechatronics engineering portfolio.', heading:'Hassan Iqbal', description:'Mechatronics engineering at Toronto Metropolitan University. Explore my work in embedded systems, robotics, fabrication and research.', links:[['Current portfolio','../']]},
-  {title:'Electronics',label:'Electronics',subtitle:'PCB design and embedded systems.',heading:'Embedded systems',description:'An RP2040-based motion and environmental sensing board, PCB design, and hands-on electronics testing.',links:[['RP2040 board','../pcb.html']]},
-  {title:'Fabrication',label:'Fabrication',subtitle:'3D printing and mechanical design.',heading:'3D printing and CAD',description:'A workshop for designing components, iterating mechanical assemblies and producing physical prototypes on my desktop printers.',links:[]},
-  {title:'Autonomous rover',label:'Rover',subtitle:'PID control, mapping and navigation.',heading:'MTE 502 project',description:'An autonomous maze-solving rover integrating sensor feedback, PID control and mapping. The full kinetic walkthrough is planned for a later update.',links:[['View existing project','../rover.html']]},
-  {title:'Daylight harvesting',label:'Research',subtitle:'Adaptive lighting and embedded measurement.',heading:'Research work',description:'A sensor-driven lighting system investigated through controlled experiments, embedded data acquisition and automated dimming.',links:[['Daylight harvesting','../daylight-harvesting.html']]},
-  {title:'Robotics',label:'Robotics',subtitle:'Robotic hand research and computer vision.',heading:'Robotic mechanisms',description:'Robotic hand research and a computer-vision-based turret—projects that connect mechanical design, sensing and control.',links:[['Robotic hand','../robotic-hand.html'],['Vision-guided turret','../turret.html']]},
-  {title:'Personal workshop',label:'Hobbies',subtitle:'Automotive mechanics and hands-on building.',heading:'Outside coursework',description:'Automotive work, 3D printing and hands-on fabrication are some of my interests beyond my engineering projects.',links:[]},
-  {title:'Leadership',label:'Leadership',subtitle:'Student organizations, outreach and mentoring.',heading:'Leadership and mentorship',description:'Student leadership with MCU, engineering outreach and first-year mentorship.',links:[['Leadership','../leadership.html']]}
+const $=id=>document.getElementById(id),app=$('app'),viewport=$('viewport'),hotspots=$('hotspots'),card=$('access-card'),panel=$('project-panel');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches, wait=ms=>new Promise(r=>setTimeout(r,reduced?0:ms));
+const spots=[
+{id:'pcb',title:'RP2040 board',p:[-3.53,1.23,-3.25],size:[1.2,.6,.9],route:1,desc:'Custom RP2040 motion and environmental sensing board. PCB layout, embedded electronics and sensor integration.',links:[['View project','../pcb.html']],image:'../rp2040-schematic.png'},
+{id:'printers',title:'3D printing',p:[-4.43,1.48,-6.62],size:[1.9,1.3,1.15],route:2,desc:'My fabrication setup: CAD design, two Bambu Lab P1S printers, iterative part design and physical prototyping.'},
+{id:'rover',title:'Autonomous rover',p:[0,1.08,-4.91],size:[1.28,.82,1.15],route:3,desc:'MTE 502 autonomous maze-solving rover. PID feedback, ultrasonic and infrared sensing, mapping, navigation, calibration and troubleshooting.',links:[['View project','../rover.html']],image:'../project-assets/rover-ir-array.jpg'},
+{id:'daylight',title:'Daylight harvesting',p:[4.24,1.53,-3.5],size:[1.36,1.05,.65],route:4,desc:'Controlled experiments on a sensor-driven 0–10 V lighting system, with embedded data acquisition and automated dimming.',links:[['View project','../daylight-harvesting.html']]},
+{id:'occupancy',title:'Occupancy sensing',p:[5.35,1.43,-3.53],size:[.62,.78,.63],route:4,desc:'Motion-sensing and lighting-control validation, including PIR and microwave detection and comparative energy measurements.',links:[['View research','../ecobright-phase1.html']]},
+{id:'hand',title:'Robotic hand',p:[0,1.65,-8.69],size:[.9,1.4,.8],route:5,desc:'Research into robotic hand mechanisms and grasp configurations, connecting mechanical design, actuation and control.',links:[['View project','../robotic-hand.html']]},
+{id:'vision',title:'Vision-guided turret',p:[-1.45,1.38,-8.54],size:[.83,.88,.8],route:5,desc:'Computer vision, a Raspberry Pi, an Arduino and a pan-tilt mechanism for real-time targeting and motion control.',links:[['View project','../turret.html']]},
+{id:'workshop',title:'Workshop',p:[-4.13,1.25,-8.86],size:[2.15,.75,.95],route:6,desc:'Outside the classroom: automotive mechanics, fabrication, 3D printing and hands-on builds.'},
+{id:'leadership',title:'Leadership',p:[4.03,1.35,-7.94],size:[2.0,1.05,1.0],route:7,desc:'Mechatronics Course Union VP Finance and former VP Academic, engineering outreach, first-year mentorship and student representation.',links:[['View leadership','../leadership.html']]},
+{id:'achievements',title:'Achievements',p:[4.6,2.38,-9.68],size:[2.65,.78,.38],route:7,desc:'SOLIDWORKS CSWA certification, undergraduate research, hands-on technical experience and engineering mentorship.',links:[['Experience and leadership','../leadership.html']]}
 ];
-window.labStations = stations;
-let station=0, transitioning=false, entered=false, lastWheel=0, lookMode=false, drag=null, lookRequest=0;
-const entry = document.querySelector('.entry-ui'), tour = document.querySelector('.tour-ui');
-const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
-const duration = value => reduceMotion ? 0 : value;
-const loadingStart = Date.now();
-let loadingDone = false;
-window.labReady = function(success) {
-  if(!success&&viewport.classList.contains('webgl-ready'))return;
-  if(success){viewport.classList.add('webgl-ready','can-look');window.labPanorama?.deactivate();$('tour-hint').textContent='Drag to look around · Select a station';}
-  else {$('tour-hint').textContent='Select a station or open 360° view';}
-  if(loadingDone) return;
-  loadingDone = true;
-  setTimeout(() => $('loading').classList.add('done'), Math.max(0,duration(1250)-(Date.now()-loadingStart)));
+window.labSpots=spots;
+let entered=false,entering=false,loaded=false,drag=null,lastDrag=0,selected=null,hovered=null,hintTimer;
+const cursor=$('cursor'),entry=document.querySelector('.entry-ui'),socials=document.querySelector('.socials');
+const renderer=()=>viewport.classList.contains('webgl-ready')&&window.labScene?window.labScene:window.labPanorama;
+const asset=name=>'./assets/portal/'+name;
+let manifestPromise;
+window.labAssets=()=>manifestPromise??=(fetch(asset('manifest.json')).then(r=>{if(!r.ok)throw Error('Asset manifest unavailable');return r.json()}));
+for(const name of ['entrance-mid.jpg','entrance-open.jpg','lab-interior.jpg']){const image=new Image();image.src=asset(name);}
+for(const spot of spots){
+ const el=document.createElement('button');el.className='spot';el.type='button';el.hidden=true;el.setAttribute('aria-label',spot.title);el.dataset.id=spot.id;el.innerHTML='<span aria-hidden="true"></span>';el.firstElementChild.textContent=spot.title;spot.el=el;hotspots.append(el);
+ el.addEventListener('pointerenter',()=>{if(!drag){hovered=spot;cursor.classList.add('hover');}});
+ el.addEventListener('pointerleave',()=>{if(hovered===spot){hovered=null;cursor.classList.remove('hover');}});
+ el.addEventListener('click',e=>{if(Date.now()-lastDrag<280)return;e.stopPropagation();select(spot);cursor.classList.remove('hover','click');void cursor.offsetWidth;cursor.classList.add('click');setTimeout(()=>cursor.classList.remove('click'),350);});
+}
+function updateHotspots(){
+ if(!entered)return;
+ const r=renderer(),w=viewport.clientWidth,h=viewport.clientHeight;if(!r?.project)return;
+ for(const spot of spots){
+  const c=r.project(spot.p);if(!c){spot.el.hidden=true;continue;}
+  const points=[];for(const a of [-.5,.5])for(const b of [-.5,.5])for(const d of [-.5,.5]){
+   const q=r.project(spot.p.map((v,i)=>v+spot.size[i]*[a,b,d][i]));if(q)points.push(q);
+  }
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+  const bw=Math.min(w*.4,Math.max(39,(Math.max(...xs,c.x)-Math.min(...xs,c.x))*.90)),bh=Math.min(h*.35,Math.max(37,(Math.max(...ys,c.y)-Math.min(...ys,c.y))*.92));
+  const visible=c.x+bw/2>4&&c.x-bw/2<w-4&&c.y+bh/2>4&&c.y-bh/2<h-4;
+  spot.el.hidden=!visible;if(!visible)continue;Object.assign(spot.el.style,{left:(c.x-bw/2)+'px',top:(c.y-bh/2)+'px',width:bw+'px',height:bh+'px',zIndex:String(Math.max(1,Math.min(100,100-Math.round(c.depth*6))))});
+ }
+}
+function select(spot){
+ selected=spot;for(const item of spots)item.el.classList.toggle('selected',item===spot);hideHint();
+ $('panel-title').textContent=spot.title;$('panel-desc').textContent=spot.desc;
+ const image=$('panel-image');image.hidden=true;image.onerror=()=>image.hidden=true;if(spot.image){image.onload=()=>{if(selected===spot)image.hidden=false};image.src=spot.image;}
+ $('panel-links').replaceChildren(...(spot.links||[]).map(([title,href])=>{const a=document.createElement('a');a.href=href;a.append(title);const arrow=document.createElement('span');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');a.append(arrow);return a;}));
+ panel.inert=false;panel.classList.add('open');$('live-status').textContent=spot.title;
+ renderer()?.focus?.(spot);
+}
+function closePanel(){if(!selected)return;selected.el.classList.remove('selected');selected=null;panel.inert=true;panel.classList.remove('open');renderer()?.unfocus?.();}
+$('close-panel').addEventListener('click',closePanel);
+function hideHint(){clearTimeout(hintTimer);app.classList.remove('show-hint');}
+function showHint(){app.classList.add('show-hint');hintTimer=setTimeout(hideHint,6500);}
+function finishLoading(){if(loaded)return;loaded=true;setTimeout(()=>$('loading').classList.add('done'),200);}
+window.labReady=async function(ok){
+ if(ok){viewport.classList.add('webgl-ready');window.labPanorama?.deactivate();if(entered)updateHotspots();}
+ else {viewport.classList.remove('webgl-ready');try{await window.labPanorama.prepare();if(entered){await window.labPanorama.activate();updateHotspots();}}catch(err){console.warn(err);}}
+ finishLoading();
 };
-setTimeout(() => window.labReady(false), 6500);
-function renderStation(index, move=true) {
-  if(lookMode)closeLook();
-  station = Math.max(0,Math.min(stations.length-1,index)); const item=stations[station];
-  $('station-number').textContent=String(station+1).padStart(2,'0');
-  $('station-total').textContent=String(stations.length).padStart(2,'0');
-  $('station-title').textContent=item.title;
-  $('station-subtitle').textContent=item.subtitle;
-  $('panel-title').textContent=item.heading;
-  $('panel-description').textContent=item.description;
-  $('panel-links').replaceChildren(...item.links.map(([label,href]) => {const a=document.createElement('a');a.className='panel-link';a.href=href;a.textContent=label;const icon=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent='↗';a.append(icon);return a;}));
-  Array.from(rail.children).forEach((el,i) => {el.setAttribute('aria-current',i===station?'true':'false');});
-  $('prev-station').disabled=station===0;$('next-station').disabled=station===stations.length-1;
-  rail.children[station]?.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduceMotion?'instant':'smooth'});
-  $('live-status').textContent=item.title;
-  if(move&&entered) window.labScene?.goTo(station);
-  const photo=$('station-photo');
-  photo.style.opacity='0';
-  if(station>0&&entered){const asset='./assets/night/station-'+(station===6?7:station===7?6:station)+'.jpg', request=station,img=new Image();
-    img.onload=()=>{if(station===request&&entered){photo.style.backgroundImage='url("'+asset+'")';photo.style.opacity='1';}};
-    img.src=asset;
-  }
+setTimeout(()=>{finishLoading();if(!window.labScene)window.labPanorama.prepare().catch(()=>{});},2800);
+function playScan(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const audio=new C();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(660,audio.currentTime);o.frequency.exponentialRampToValueAtTime(920,audio.currentTime+.11);g.gain.setValueAtTime(0,audio.currentTime);g.gain.linearRampToValueAtTime(.035,audio.currentTime+.025);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.17);o.connect(g);g.connect(audio.destination);o.start(audio.currentTime+.25);o.stop(audio.currentTime+.48);setTimeout(()=>audio.close(),700);}catch{}}
+async function enter(){
+ if(entering||entered)return;entering=true;card.disabled=true;const r=card.getBoundingClientRect(),scale=Math.max(innerWidth/1008,innerHeight/630),reader=window.labScene?.scannerScreen?.()||{x:Math.min(innerWidth-20,Math.max(20,innerWidth/2+(856-504)*scale)),y:innerHeight/2+(355-315)*scale};
+ app.style.setProperty('--scan-x',(reader.x-r.left-r.width/2)+'px');app.style.setProperty('--scan-y',(reader.y-r.top-r.height/2)+'px');app.style.setProperty('--reader-x',reader.x+'px');app.style.setProperty('--reader-y',reader.y+'px');
+ app.classList.add('scanning');$('scan-status').innerHTML='<i></i> Scanning card…';playScan();await wait(720);
+ app.classList.add('granted');$('scan-status').innerHTML='<i></i> Access granted';$('scan-status').classList.add('success');await wait(220);
+ app.classList.add('opening');
+ if(window.labScene&&viewport.classList.contains('webgl-ready')){
+   await window.labScene.enter(reduced);app.classList.add('walking');
+ }else{
+   await wait(560);app.classList.add('opened');await wait(650);app.classList.add('walking');await wait(1050);
+   try{await window.labPanorama.activate();}catch(e){console.warn(e);}
+ }
+ entered=true;app.dataset.mode='tour';entry.inert=true;hotspots.inert=false;socials.inert=false;app.classList.remove('scanning','opening','opened','walking','granted');entering=false;
+ updateHotspots();showHint();$('live-status').textContent='Inside the lab. Drag to look around or tab to the visible exhibits.';
 }
-stations.forEach((item,i) => {const button=document.createElement('button');button.className='station-button';button.type='button';button.textContent=item.label;button.addEventListener('click',()=>renderStation(i));rail.appendChild(button);});
-renderStation(0,false);
-const openDoorImage=new Image();openDoorImage.src='./assets/night/entrance-open.jpg';
-async function enter(skip=false) {
-  if(transitioning||entered)return;
-  transitioning=true; $('access-card').disabled=true; $('skip-entry').disabled=true;
-  if(!skip){app.classList.add('scanning');$('scan-status').innerHTML='<i></i> Scanning card…';await wait(duration(550));}
-  $('scan-status').classList.add('success');$('scan-status').innerHTML='<i></i> Access granted';
-  $('live-status').textContent='Access granted';
-  if(window.labScene) {await window.labScene.enter(skip||reduceMotion);}
-  else if(!skip&&!reduceMotion){app.classList.add('opening');await wait(1350);}
-  entered=true;app.dataset.mode='tour';app.classList.remove('scanning','opening');
-  entry.inert=true;tour.inert=false;renderStation(0,true);transitioning=false;
-  $('next-station').focus({preventScroll:true});
-}
-function restart(){
-  if(transitioning)return;closeLook();entered=false;app.dataset.mode='entrance';tour.inert=true;entry.inert=false;
-  app.classList.remove('scanning','opening');$('scan-status').classList.remove('success');$('scan-status').innerHTML='<i></i> Awaiting card';$('access-card').disabled=false;$('skip-entry').disabled=false;
-  window.labScene?.reset();renderStation(0,false);$('access-card').focus({preventScroll:true});
-}
-window.labUI = {get entered(){return entered},get station(){return station},get lookMode(){return lookMode}};
-$('access-card').addEventListener('click',()=>enter(false));$('skip-entry').addEventListener('click',()=>enter(true));
-$('prev-station').addEventListener('click',()=>renderStation(station-1));$('next-station').addEventListener('click',()=>renderStation(station+1));$('restart-tour').addEventListener('click',restart);
-function closeLook(){
-  lookRequest++;lookMode=false;app.dataset.look='false';$('look-mode').setAttribute('aria-pressed','false');
-  $('look-mode').innerHTML='<span class="look-icon" aria-hidden="true">◎</span> Look around';
-  window.labPanorama?.deactivate();
-  $('look-hint').textContent='';
-}
-async function openLook(){
-  if(!entered||transitioning||lookMode)return;
-  // True WebGL cameras can be rotated at every station. The rendered fallback
-  // has a true 360-degree panorama at the lab overview.
-  if(!window.labScene&&station!==0)renderStation(0);
-  lookMode=true;const request=++lookRequest;app.dataset.look='true';
-  $('look-mode').setAttribute('aria-pressed','true');
-  $('look-mode').innerHTML='<span class="look-icon" aria-hidden="true">◎</span> Exit look';
-  $('look-hint').textContent='Drag to look around · Arrow keys to rotate';
-  if(!window.labScene){
-    $('look-hint').textContent='Loading 360° view…';
-    try{await window.labPanorama.activate();
-      if(request!==lookRequest||!lookMode){window.labPanorama.deactivate();return;}
-      $('look-hint').textContent='Drag to look around · Arrow keys to rotate';
-    }catch(e){closeLook();$('live-status').textContent='360-degree view unavailable. Use the station buttons.';}
-  }
-}
-$('look-mode').addEventListener('click',()=>lookMode?closeLook():openLook());
-function look(dx,dy){if(window.labScene)window.labScene.look(dx,dy);else window.labPanorama?.look(dx,dy);}
-const uiTarget=e=>e.target.closest('.header,.entry-content,.entry-footer,.tour-heading,.station-panel,.tour-footer,.loading,button,a');
+card.addEventListener('click',enter);
+window.labUI={get entered(){return entered},get entering(){return entering},updateHotspots};
+function look(dx,dy){renderer()?.look?.(dx,dy);hideHint();}
 viewport.addEventListener('pointerdown',e=>{
-  if(transitioning||uiTarget(e)||e.button!==0||(!window.labScene&&!entered))return;
-  drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};
-  viewport.setPointerCapture(e.pointerId);viewport.classList.add('dragging');
+ if(!entered||entering||e.button!==0||e.target.closest('.header,.socials,#project-panel'))return;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,moved:false}; 
 });
 viewport.addEventListener('pointermove',e=>{
-  if(!drag||drag.id!==e.pointerId)return;
-  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
-  if(Math.abs(dx)+Math.abs(dy)>2){drag.moved=true;if(!window.labScene&&!lookMode)openLook();look(dx,dy);}
+ cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px';
+ if(!drag||drag.id!==e.pointerId)return;
+ if(!drag.moved&&Math.hypot(e.clientX-drag.ox,e.clientY-drag.oy)<5)return;
+ if(!drag.moved){drag.moved=true;viewport.setPointerCapture(e.pointerId);viewport.classList.add('dragging');cursor.classList.remove('hover');}
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;look(dx,dy);
 });
-function stopDrag(e){if(!drag||drag.id!==e.pointerId)return;drag=null;viewport.classList.remove('dragging');window.labPanorama?.finish();}
-viewport.addEventListener('pointerup',stopDrag);viewport.addEventListener('pointercancel',stopDrag);
-viewport.addEventListener('wheel',e=>{
-  if(!entered||transitioning||e.target.closest('.station-panel,.tour-footer')||Math.abs(e.deltaY)<18||lookMode)return;
-  e.preventDefault();const now=Date.now();if(now-lastWheel<1100)return;lastWheel=now;renderStation(station+Math.sign(e.deltaY));
-},{passive:false});
-window.addEventListener('keydown',e=>{
-  if(transitioning)return;
-  if(e.key==='Escape'&&lookMode){closeLook();return;}
-  if(!entered||e.target.closest('a,button')&&!lookMode)return;
-  if(lookMode){
-    const k=e.key.toLowerCase(),dir={arrowleft:[45,0],a:[45,0],arrowright:[-45,0],d:[-45,0],arrowup:[0,35],w:[0,35],arrowdown:[0,-35],s:[0,-35]}[k];
-    if(dir){e.preventDefault();look(...dir);window.labPanorama?.finish();}return;
-  }
-  if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();renderStation(station+1);}
-  if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();renderStation(station-1);}
-});
+function stopDrag(e){
+ if(!drag||drag.id!==e.pointerId)return;
+ if(drag.moved){lastDrag=Date.now();renderer()?.finish?.();}
+ else if(!e.target.closest('.spot,#project-panel,.header,.socials'))closePanel();
+ drag=null;viewport.classList.remove('dragging');
+}
+viewport.addEventListener('pointerup',stopDrag);viewport.addEventListener('pointercancel',stopDrag);viewport.addEventListener('pointerleave',()=>{cursor.classList.remove('hover');});
+window.addEventListener('keydown',e=>{if(!entered)return;if(e.key==='Escape'){closePanel();return;}const d={ArrowLeft:[50,0],ArrowRight:[-50,0],ArrowUp:[0,35],ArrowDown:[0,-35]}[e.key];if(d&&!e.target.closest('#project-panel')){e.preventDefault();look(...d);renderer()?.finish?.();}});
+window.addEventListener('resize',updateHotspots);
 })();

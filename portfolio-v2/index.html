@@ -1,54 +1,24 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#10161a">
-<title>Hassan's Lab — Hassan Iqbal</title>
-<link rel="stylesheet" href="./preview.css?v=night2">
-<link rel="preload" as="image" href="./assets/night/entrance.jpg">
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#08090d"><title>Hassan's Lab — Hassan Iqbal</title>
+<link rel="stylesheet" href="./preview.css?v=portal3"><link rel="preload" as="image" href="./assets/portal/entrance.jpg">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script defer src="./panorama.js?v=night2"></script>
-<script defer src="./lab.js?v=night2"></script>
-<script type="module" src="./scene.js?v=night2"></script>
-</head>
-<body>
+<script defer src="./panorama.js?v=portal3"></script><script defer src="./lab.js?v=portal3"></script><script type="module" src="./scene.js?v=portal3"></script></head>
+<body><main id="viewport" aria-label="Interactive engineering lab">
 <div id="app" data-mode="entrance">
-  <main class="viewport" id="viewport" aria-label="Interactive conceptual engineering lab">
-    <div class="photo entrance-photo"></div><div class="photo open-photo"></div><div class="photo interior-photo"></div><div class="photo station-photo" id="station-photo"></div>
-    <canvas id="panorama" aria-hidden="true"></canvas><canvas id="scene" aria-hidden="true"></canvas>
-    <div class="grading" aria-hidden="true"></div>
-    <div class="loading" id="loading" role="status">
-      <div class="loading-mark"><span class="light-trail"></span><span class="mark-text">HI<span>.</span></span></div>
-      <p>Hassan's Lab</p><span id="loading-status" class="loading-caption">Preparing the scene</span>
-    </div>
-    <header class="header">
-      <a class="identity" href="./" aria-label="Restart Hassan's Lab"><span class="identity-mark">HI<span>.</span></span><span><strong>Hassan Iqbal</strong><small>Mechatronics Engineering</small></span></a>
-      <div class="header-right"><span class="preview"><i></i> In development</span><a class="plain-link" href="../">Current portfolio <span aria-hidden="true">↗</span></a></div>
-    </header>
-    <section class="entry-ui" aria-label="Lab entrance">
-      <div class="entry-content">
-        <div class="entry-title"><h1>Hassan's Lab</h1><p>Scan your card to enter.</p></div>
-        <button id="access-card" class="access-card" type="button" aria-label="Scan visitor card and enter the lab">
-          <span class="card-top"><span>VISITOR</span><svg width="25" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M15 8c3 3 3 9 0 12M19 5c5 5 5 13 0 18M23 2c7 7 7 17 0 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14" r="2" fill="currentColor"/></svg></span>
-          <span class="chip" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="card-name">HASSAN'S LAB</span><span class="card-bottom"><span>ACCESS CARD</span><b>SCAN <span>→</span></b></span>
-        </button>
-      </div>
-      <div class="entry-footer"><span class="scan-status" id="scan-status"><i></i> Awaiting card</span><button class="text-button" id="skip-entry">Skip entrance <span>→</span></button></div>
-    </section>
-    <section class="tour-ui" aria-label="Lab tour" inert>
-      <div class="tour-heading"><div class="tour-eyebrow"><span id="station-number">01</span><span class="rule"></span><span id="station-total">07</span></div><h1 id="station-title">The lab</h1><p id="station-subtitle">A space for designing, building and testing.</p></div>
-      <aside id="station-panel" class="station-panel"><div class="panel-line"></div><h2 id="panel-title"></h2><p id="panel-description"></p><div id="panel-links"></div></aside>
-      <div class="tour-footer">
-        <div class="navigation-label"><span>Explore the lab</span><span id="tour-hint">Drag to look around · Select a station</span></div>
-        <nav id="station-rail" aria-label="Lab stations"></nav>
-        <div class="tour-actions"><button class="icon-button" id="prev-station" aria-label="Previous station">←</button><button class="icon-button next" id="next-station" aria-label="Next station">→</button><button type="button" class="look-button" id="look-mode" aria-pressed="false"><span class="look-icon" aria-hidden="true">◎</span> Look around</button><button class="text-button exit" id="restart-tour">Back to entrance</button></div>
-      </div>
-    </section>
-    <div class="look-hint" id="look-hint" aria-hidden="true"></div><div id="live-status" class="sr-only" aria-live="polite"></div>
-  </main>
-</div>
-<noscript><div class="no-script">This preview requires JavaScript. <a href="../">View the current portfolio.</a></div></noscript>
-</body>
-</html>
+<div class="photo entrance-photo"></div><div class="photo mid-photo"></div><div class="photo open-photo"></div><div class="photo interior-photo"></div>
+<canvas id="panorama" aria-hidden="true"></canvas><canvas id="scene" aria-hidden="true"></canvas><div class="grade"></div>
+<div class="fog" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="scan-glow" aria-hidden="true"></div>
+<header class="header"><a class="identity" href="./"><strong>HI<span>.</span></strong><div>Hassan Iqbal<small>Mechatronics Engineering</small></div></a><a class="portfolio" href="../">Current portfolio ↗</a></header>
+<section class="entry-ui" aria-label="Entrance">
+<div class="entry-title"><h1>Hassan's Lab</h1><p>Scan your card to enter.</p></div>
+<button id="access-card" aria-label="Scan visitor card and enter the lab" type="button"><span class="card-top"><strong>HI<span>.</span></strong><span class="nfc" aria-hidden="true">)))</span></span><span class="card-chip" aria-hidden="true"></span><span class="card-bottom"><span>VISITOR<small>LAB ACCESS</small></span><span class="scan-label">SCAN ↗</span></span></button>
+<div id="scan-status" role="status"><i></i> Awaiting card</div>
+</section>
+<div id="hotspots" aria-label="Explore the projects" inert></div>
+<aside class="socials" aria-label="Socials and contact" inert><a href="https://github.com/hib50" target="_blank" rel="noopener">GitHub ↗</a><a href="../#contact">Contact ↗</a><a href="../">Portfolio ↗</a></aside>
+<div id="hint">Drag to look around · Click an object</div>
+<aside id="project-panel" aria-label="Selected project" inert><button id="close-panel" aria-label="Close project details" type="button">×</button><img id="panel-image" alt="" hidden><h2 id="panel-title"></h2><p id="panel-desc"></p><div id="panel-links"></div></aside>
+<div id="cursor" aria-hidden="true"></div>
+<div id="loading" role="status"><div class="loader-mark">HI<span>.</span></div><div class="loader-track"><i></i></div><span>Preparing the lab</span></div>
+<div id="live-status" class="sr-only" aria-live="polite"></div>
+</div></main><noscript><p>JavaScript is required to explore the lab. <a href="../">View the current portfolio.</a></p></noscript></body></html>

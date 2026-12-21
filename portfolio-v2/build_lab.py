@@ -10,7 +10,7 @@ for dat in bpy.data.meshes:
     if not dat.users: bpy.data.meshes.remove(dat)
 scene=bpy.context.scene
 scene.render.engine='CYCLES'
-scene.cycles.samples=56
+scene.cycles.samples=48
 scene.cycles.use_adaptive_sampling=True
 scene.cycles.adaptive_threshold=.055
 scene.cycles.max_bounces=6
@@ -62,7 +62,9 @@ ice=mat('Soft ice white',(.53,.70,.88),.05,.25,(.48,.76,1),5.5)
 matte=mat('Satin graphite trim',(.035,.039,.046),.42,.30)
 amber=mat('Warm bronze trim',(.29,.17,.075),.7,.32)
 acrylic=mat('Glossy acrylic chassis',(.025,.03,.038),.22,.19)
-darkglass=mat('Door smoked glass',(.018,.030,.049),.28,.17,alpha=.23)
+darkglass=mat('Portal smoked architectural glass',(.025,.036,.047),.12,.12,alpha=.19)
+crimson=mat('Crimson ambient channel',(.32,.008,.015),.30,.24,(1,.022,.036),4.3)
+redsoft=mat('Deep red indirect channel',(.22,.008,.018),.14,.31,(1,.043,.055),2.7)
 foil=mat('Lithium pack metallic film',(.28,.3,.32),.48,.25)
 wire_red=mat('Red silicone insulation',(.36,.018,.026),.03,.49)
 wire_yellow=mat('Amber wire insulation',(.8,.45,.055),.05,.5)
@@ -144,45 +146,48 @@ for x in [-2.28,2.28]:
     box('Inlaid floor slim light',(x,5.16,.039),(.018,9.50,.010),teal)
     for y in [1,2.15,3.3,4.45,5.6,6.75,7.9,9.05]:
         box('Track separator',(x,y,.039),(.13,.025,.014),darksteel)
-# Entrance wall anchored in flanking graphite panels.
+# Recessed asymmetric glass portal. Soft crimson light traces the recess rather
+# than creating a bright square metallic door.
 for x in [-4,4]:
-    box('Hall front wall',(x,0,1.9),(4.05,.4,3.8),panel)
+    box('Hall front wall',(x,0,1.90),(4.05,.40,3.8),panel)
     for i in range(4):
         xx=x+(i-1.5)*.92
-        box('Entrance graphite panel',(xx,-.237,1.93),(.89,.12,3.55),wall)
-    box('Entrance horizontal reveal',(x,-.315,1.08),(3.85,.03,.055),black)
-    box('Entrance sweeping light',(x,-.346,1.08),(3.83,.022,.014),teal)
-    box('Entrance base glow',(x,-.282,.12),(3.9,.022,.018),violet)
-# Jambs feature nested trim and softly illuminated angled corners.
-box('Door header',(0,0,3.37),(4.1,.48,.85),darksteel)
-fillet('Portal fascia',(0,-.29,3.29),(4.3,.22,.51),matte,.045)
-for x in [-2.1,2.1]:
-    fillet('Outer vertical portal',(x,-.16,1.57),(.27,.58,3.15),darksteel,.035)
-    box('Recessed portal blue light',(x,-.465,1.56),(.037,.02,2.99),ice)
-    box('Secondary ambient border',(x*1.085,-.37,1.56),(.016,.02,3.01),violet)
-box('Portal overhead illumination',(0,-.465,3.067),(4.18,.02,.033),ice)
-box('Outer lintel ambient trim',(0,-.374,3.245),(4.55,.02,.015),violet)
-box('Threshold steel',(0,.01,.016),(4.25,.63,.032),matte)
-box('Threshold courtesy light',(0,-.33,.036),(3.99,.027,.012),teal)
-# Reserved simple identity mark, no artificial branding.
-text('Entrance wordmark','H I',(0,-.427,3.43),.19,sign)
+        fillet('Graphite acoustic entrance panel',(xx,-.237,1.93),(.89,.12,3.55),wall,.012)
+    box('Entrance red waist reveal',(x,-.32,1.08),(3.80,.020,.014),redsoft)
+    box('Entrance low crimson reflection',(x,-.282,.12),(3.9,.020,.016),crimson)
+# Framing is restrained, dark and deep; diagonal upper corner details.
+fillet('Portal upper recess',(0,.03,3.40),(4.16,.70,.79),panel,.07)
+for side in [-1,1]:
+    x=side*2.075
+    fillet('Recessed matte portal leg',(x,-.13,1.52),(.26,.64,3.04),panel,.055)
+    box('Inset crimson leg',(x,-.448,1.34),(.028,.017,2.46),crimson)
+    rod('Portal chamfer luminous seam',(x,-.451,2.56),(side*1.75,-.451,2.90),.016,crimson)
+    box('Portal side recessed seal',(side*1.98,-.062,1.50),(.046,.32,2.97),black)
+    area('Red portal grazing wash',(x,-.51,1.44),(side*1.83,.06,1.44),(1,.025,.042),30,2.6,'RECTANGLE',.085)
+box('Portal overhead red seam',(0,-.45,2.90),(3.51,.019,.027),crimson)
+box('Portal canopy reflection',(0,-.08,3.035),(3.87,.08,.019),ice)
+fillet('Threshold matte sill',(0,-.02,.020),(4.08,.60,.04),matte,.008)
+box('Threshold red wayfinding line',(0,-.37,.041),(3.85,.025,.014),redsoft)
+# The lab is visible through the smoked floor-to-ceiling glass panels.
+text('Entrance wordmark','H I',(0,-.36,3.42),.145,sign)
 for side,name in [(-1,'DoorLeft'),(1,'DoorRight')]:
     e=empty(name,(side*1.0,0,0))
-    fillet(name+' panel',(0,0,1.51),(1.98,.16,3.01),glass,.042,parent=e)
-    # Tall vertical window, smoked and layered
-    fillet(name+' window surround',(side*.48,-.102,1.68),(.38,.075,2.34),darksteel,.045,parent=e)
-    fillet(name+' tinted window',(side*.48,-.15,1.68),(.30,.025,2.25),darkglass,.030,parent=e)
-    for dx in [-.91,.91]:
-        fillet(name+' structural edge',(dx,-.101,1.53),(.065,.069,2.92),matte,.016,parent=e)
-    box(name+' seam light',(-side*.935,-.154,1.53),(.019,.018,2.78),teal,parent=e)
-    box(name+' lower relief',(0,-.105,.22),(1.81,.032,.18),darksteel,parent=e)
-    fillet(name+' recessed pull',(-side*.62,-.146,1.44),(.092,.045,.35),black,.019,parent=e)
+    fillet(name+' transparent architectural panel',(0,0,1.50),(1.95,.036,2.94),darkglass,.010,parent=e)
+    for dx in [-.962,.962]:
+        fillet(name+' slim black glass edge',(dx,-.012,1.50),(.039,.067,2.98),matte,.006,parent=e)
+    for zz in [.055,2.948]:
+        fillet(name+' glass end extrusion',(0,-.011,zz),(1.97,.065,.041),matte,.006,parent=e)
+    # Thin frosted strip across the door, not a chunky handle or opaque panel.
+    box(name+' center etched detail',(0,-.035,1.18),(1.88,.009,.016),sign,parent=e)
+    box(name+' center red edge',(-side*.961,-.053,1.50),(.011,.010,2.83),redsoft,parent=e)
+    for yy in [-.67,.67]:
+        fillet(name+' lower glass bracket',(yy,-.017,.13),(.10,.055,.14),darksteel,.008,parent=e)
 # Access reader in softly lit metal casing
 fillet('Scanner back',(2.68,-.30,1.42),(.43,.14,.76),matte,.045)
 fillet('Scanner body',(2.68,-.405,1.42),(.35,.12,.67),black,.04)
 fillet('Scanner display',(2.68,-.478,1.59),(.28,.014,.19),display,.015)
 fillet('Scanner pad',(2.68,-.48,1.31),(.255,.016,.20),darksteel,.018)
-box('ScannerLED',(2.68,-.497,1.45),(.22,.014,.019),warm)
+box('ScannerLED',(2.68,-.497,1.45),(.22,.014,.019),crimson)
 text('Scanner label','ACCESS',(2.68,-.495,1.59),.048,sign)
 # Finished rear corridor wall completes the 360-degree environment.
 box('Rear corridor end wall',(0,-5.64,1.91),(12.20,.24,3.8),panel)
@@ -195,28 +200,28 @@ for x in [-3.6,3.6]:
     area('Rear corridor halo',(x,-5.2,2.1),(x,-5.5,1.8),(.15,.28,1),19,2.5,'RECTANGLE',.06)
 # Corridor has full height reveal panels and recessed trim.
 for x in [-5.82,5.82]:
-    box('Corridor lower accent',(x,-2.6,.24),(.024,5.15,.018),violet)
-    box('Corridor waist ambient rail',(x,-2.6,1.12),(.025,5.15,.022),teal)
+    box('Corridor lower accent',(x,-2.6,.24),(.024,5.15,.018),redsoft)
+    box('Corridor waist ambient rail',(x,-2.6,1.12),(.025,5.15,.022),crimson)
     for y in [-.9,-2.4,-3.9]:
         box('Hall fluted seam',(x,y,1.89),(.04,.048,3.55),darksteel)
 for x in [-3.4,3.4]:
     box('Floating ceiling cove',(x,-2.6,3.61),(1.7,5.1,.18),matte)
     box('Cove edge lighting',(x-1 if x>0 else x+1,-2.6,3.53),(.030,4.9,.027),teal)
-    area('Hall indirect ceiling light',(x,-2.7,3.43),(x,-1.3,1),(.20,.38,1),95,3,'RECTANGLE',.48)
-area('Portal cool halo',(0,-1.1,3.0),(0,0,1.45),(.30,.52,1),105,3.7,'RECTANGLE',.23)
+    area('Hall indirect ceiling light',(x,-2.7,3.43),(x,-1.3,1),(.78,.055,.085),62,3,'RECTANGLE',.48)
+area('Portal overhead reflected glow',(0,-1.1,3.0),(0,0,1.45),(.64,.19,.24),55,3.7,'RECTANGLE',.23)
 area('Hall warm grazing key',(0,-2.7,3.37),(0,-.1,1.6),(1,.73,.48),75,2.6,'RECTANGLE',.40)
-area('Entrance dark side bounce',(3.6,-1.1,1.3),(2.6,0,1.4),(.22,.11,1),38,2.2,'RECTANGLE',.20)
+area('Entrance dark side bounce',(3.6,-1.1,1.3),(2.6,0,1.4),(1,.025,.055),26,2.2,'RECTANGLE',.20)
 for x in [-2.12,2.12]:
-    area('Door vertical blue wash',(x,-.55,1.53),(x*.84,-.19,1.53),(.18,.37,1),32,2.9,'RECTANGLE',.09)
+    area('Portal edge warm red spill',(x,-.55,1.53),(x*.84,-.19,1.53),(1,.026,.049),15,2.9,'RECTANGLE',.09)
 # Ambient interior cove lighting: blue/purple at wall waists and base, neutral task spots.
 for x in [-5.86,5.86]:
     box('Wall span inset graphite panel',(x,5,1.95),(.12,9.65,3.26),matte)
     box('Wall waist black reveal',(x*.985,5,1.13),(.06,9.6,.09),black)
     box('Wall waist blue ambient strip',(x*.980,5,1.145),(.022,9.57,.025),teal)
-    box('Wall low indigo accent',(x*.985,5,.25),(.024,9.55,.025),violet)
+    box('Wall low crimson accent',(x*.985,5,.25),(.024,9.55,.025),redsoft)
     box('Ceiling cove strip',(x*.963,5,3.45),(.027,9.40,.03),teal)
     for y in [2.9,5.3,7.7]:
-        area('Wall waist ambient bounce',(x*.95,y,1.12),(x*.65,y,.6),(.11,.22,1),30,2.1,'RECTANGLE',.08)
+        area('Wall low crimson bounce',(x*.95,y,.36),(x*.65,y,.22),(1,.032,.045),20,2.1,'RECTANGLE',.08)
         area('Upper wall ambient bounce',(x*.91,y,3.39),(x*.985,y,2.7),(.27,.11,1),45,2.2,'RECTANGLE',.16)
     for y in [1.4,3.9,6.4,8.9]:box('Precision wall seam',(x*.98,y,2.13),(.035,.025,2.42),black)
 # Ceiling panels with slots and separate ambient outlines, lowered central floating canopy
@@ -238,7 +243,7 @@ box('Rear dark graphite cladding',(0,9.99,1.9),(11.82,.105,3.64),matte)
 for i in range(32):
     x=-2.8+i*.18
     fillet('Rear fluted slat',(x,9.86,2.27),(.088,.12,2.35),darksteel,.012)
-box('Rear horizontal ambient rail',(0,9.82,.73),(11.65,.024,.023),teal)
+box('Rear horizontal crimson rail',(0,9.82,.73),(11.65,.024,.023),redsoft)
 box('Rear top wash',(0,9.70,3.45),(11.34,.024,.025),violet)
 for x in [-3.8,0,3.8]:
     area('Rear wall blue-purple wash',(x,9.45,3.36),(x,9.98,2.0),(.22,.12,1),63,2.55,'RECTANGLE',.16)
@@ -515,9 +520,36 @@ for x in [-4.25,-3.75]:
     cyl('Rotor hub',(x,8.86,z+.18),(.19,.19,.085),darksteel)
     for i in range(10):
         th=i*2*pi/10; box('Rotor vent',(x+math.cos(th)*.16,8.86+math.sin(th)*.16,z+.159),(.03,.04,.012),black)
+# Camera-based pan/tilt prototype on the robotics bench, distinct from research hand.
+tx,ty,tz=-1.45,8.54,1.00
+cyl('Vision platform rotary base',(tx,ty,tz+.07),(.42,.42,.10),darksteel)
+cyl('Vision pan axis',(tx,ty,tz+.16),(.24,.24,.11),steel)
+fillet('Vision pan tilt servo',(tx,ty,tz+.28),(.21,.21,.20),black,.015)
+for dx in [-.14,.14]:fillet('Vision bracket upright',(tx+dx,ty,tz+.41),(.045,.21,.26),matte,.009)
+rod('Vision tilt axle',(tx-.16,ty,tz+.47),(tx+.16,ty,tz+.47),.025,steel)
+fillet('Vision camera housing',(tx,ty-.07,tz+.47),(.26,.18,.17),black,.018)
+cyl('Vision camera lens',(tx,ty-.179,tz+.48),(.115,.115,.061),matte,(pi/2,0,0))
+cyl('Vision lens glass',(tx,ty-.217,tz+.48),(.082,.082,.012),darkglass,(pi/2,0,0))
+tube('Vision platform cable',[(tx+.12,ty+.05,tz+.46),(tx+.26,ty+.1,tz+.30),(tx+.23,ty+.18,tz+.12)],.014,rubber)
+# Low museum-style physical labels on worktables: concise, actual project descriptions.
+def placard(name,label,x,y,z,w=.65):
+    fillet(name+' label plate',(x,y,z),(w,.055,.13),darksteel,.008)
+    text(name+' label text',label,(x,y-.033,z),.045,sign)
+placard('Electronics exhibit','RP2040',-3.53,2.74,1.035,.55)
+placard('Fabrication exhibit','FABRICATION',-4.15,5.97,1.035,.80)
+placard('Rover exhibit','AUTONOMOUS ROVER',0,4.305,.78,1.05)
+placard('Lighting exhibit','DAYLIGHT CONTROL',4.02,2.74,1.035,1.0)
+placard('Hand exhibit','ROBOTIC HAND',0,8.145,.99,.80)
+placard('Vision exhibit','COMPUTER VISION',-1.45,8.145,.99,.86)
+placard('Workshop exhibit','WORKSHOP',-4.15,8.40,.99,.70)
+placard('Leadership exhibit','LEADERSHIP',4.02,7.21,.99,.75)
+# Red accents at the foot of the worktables, keeping the neutral task lights and blue ceiling.
+for x,y,w in [(-4.12,3.3,2.8),(4.12,3.3,2.8),(-4.18,6.55,2.9),(0,5.65,3.2),(0,8.72,3.5),(4.2,7.75,2.8),(-4.15,8.86,2.8)]:
+    box('Underbench indirect crimson glow',(x,y-.18,.12),(w,.021,.018),redsoft)
+    area('Underbench red reflection',(x,y-.15,.18),(x,y-.35,.03),(1,.02,.035),8,w*.75,'RECTANGLE',.08)
 # Gallery signage on rear wall. Minimal labels, authentic.
 text('Robotics area label','ROBOTICS',(0,9.72,3.04),.16,sign)
-text('Leadership area label','LEADERSHIP',(4.6,9.68,2.67),.12,sign)
+text('Leadership area label','ACHIEVEMENTS',(4.6,9.68,2.67),.12,sign)
 text('Personal area label','WORKSHOP',(-4.6,9.68,2.67),.12,sign)
 # Wall rails and right/left accent task strips
 for x in [-5.88,5.88]:
