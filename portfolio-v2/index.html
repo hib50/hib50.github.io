@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#08090d"><title>Hassan's Lab — Hassan Iqbal</title>
-<link rel="stylesheet" href="./preview.css?v=kinetic2"><link rel="preload" as="image" href="./assets/portal/hd-entrance.jpg">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script defer src="./panorama.js?v=kinetic2"></script><script defer src="./lab.js?v=kinetic2"></script><script type="module" src="./scene.js?v=kinetic2"></script></head>
+<link rel="stylesheet" href="./preview.css?v=inspection1"><link rel="preload" as="image" href="./assets/portal/hd-entrance.jpg">
+<script defer src="./panorama.js?v=inspection1"></script><script defer src="./lab.js?v=inspection1"></script></head>
 <body><main id="viewport" aria-label="Interactive engineering lab">
 <div id="app" data-mode="entrance">
 <div class="photo entrance-photo"></div><div class="photo mid-photo"></div><div class="photo open-photo"></div><div class="photo interior-photo"></div>
+<video id="walk-video" muted playsinline preload="auto" aria-hidden="true"></video>
 <canvas id="panorama" aria-hidden="true"></canvas><canvas id="scene" aria-hidden="true"></canvas><div class="grade"></div>
 <div class="fog" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="scan-glow" aria-hidden="true"></div>
 <header class="header"><a class="identity" href="./"><strong>HI<span>.</span></strong><div>Hassan Iqbal<small>Mechatronics Engineering</small></div></a><a class="portfolio" href="../">Current portfolio ↗</a></header>
@@ -16,7 +16,7 @@
 </section>
 <div id="hotspots" aria-label="Explore the projects" inert></div>
 <aside class="socials" aria-label="Socials and contact" inert><a href="https://github.com/hib50" target="_blank" rel="noopener">GitHub ↗</a><a href="../#contact">Contact ↗</a><a href="../">Portfolio ↗</a></aside>
-<div id="hint">Drag to look around · Click an object</div>
+<div id="hint"><span class="hint-orbit">⟳ 360°</span> <span id="hint-text">Drag or move to the edges to look around · Click an object</span></div>
 <aside id="project-panel" aria-label="Selected project" inert><button id="close-panel" aria-label="Close project details" type="button">×</button><img id="panel-image" alt="" hidden><h2 id="panel-title"></h2><p id="panel-desc"></p><div id="panel-links"></div></aside>
 <div id="cursor" aria-hidden="true"></div>
 <div id="loading" role="status"><div class="loader-mark">HI<span>.</span></div><div class="loader-track"><i></i></div><span>Preparing the lab</span></div>

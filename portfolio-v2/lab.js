@@ -5,9 +5,9 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches, wait=ms=>n
 const spots=[
 {id:'pcb',title:'RP2040 board',p:[-3.53,1.23,-3.25],size:[1.2,.6,.9],route:1,desc:'Custom RP2040 motion and environmental sensing board. PCB layout, embedded electronics and sensor integration.',links:[['View project','../pcb.html']],image:'../rp2040-schematic.png'},
 {id:'printers',title:'3D printing',p:[-4.43,1.48,-6.62],size:[1.9,1.3,1.15],route:2,desc:'My fabrication setup: CAD design, two Bambu Lab P1S printers, iterative part design and physical prototyping.'},
-{id:'rover',title:'Autonomous rover',p:[0,1.08,-4.91],size:[1.28,.82,1.15],route:3,desc:'MTE 502 autonomous maze-solving rover. IMU heading feedback, ultrasonic and infrared sensing, local navigation, navigation, calibration and troubleshooting.',links:[['View project','../rover.html']],image:'../project-assets/rover-ir-array.jpg',kinetic:'./rover-experience.html'},
+{id:'rover',title:'Autonomous rover',p:[0,1.08,-4.91],size:[1.28,.82,1.15],route:3,desc:'MTE 502 autonomous maze-solving rover. IMU heading feedback, ultrasonic and infrared sensing, local navigation, calibration and troubleshooting.',links:[['View project','../rover.html']],image:'../project-assets/rover-ir-array.jpg',kinetic:'./rover-experience.html'},
 {id:'daylight',title:'Daylight harvesting',p:[4.24,1.53,-3.5],size:[1.36,1.05,.65],route:4,desc:'Controlled experiments on a sensor-driven 0–10 V lighting system, with embedded data acquisition and automated dimming.',links:[['View project','../daylight-harvesting.html']]},
-{id:'occupancy',title:'Occupancy sensing',p:[5.35,1.43,-3.53],size:[.62,.78,.63],route:4,desc:'Motion-sensing and lighting-control validation, including PIR and microwave detection and comparative energy measurements.',links:[['View research','../ecobright-phase1.html']]},
+{id:'occupancy',title:'Occupancy sensing',p:[5.35,1.43,-3.53],size:[.62,.78,.63],route:4,desc:'Motion-sensing and lighting-control validation, including PIR and microwave detection and comparative energy measurements.'},
 {id:'hand',title:'Robotic hand',p:[0,1.65,-8.69],size:[.9,1.4,.8],route:5,desc:'Research into robotic hand mechanisms and grasp configurations, connecting mechanical design, actuation and control.',links:[['View project','../robotic-hand.html']]},
 {id:'vision',title:'Vision-guided turret',p:[-1.45,1.38,-8.54],size:[.83,.88,.8],route:5,desc:'Computer vision, a Raspberry Pi, an Arduino and a pan-tilt mechanism for real-time targeting and motion control.',links:[['View project','../turret.html']]},
 {id:'workshop',title:'Workshop',p:[-4.13,1.25,-8.86],size:[2.15,.75,.95],route:6,desc:'Outside the classroom: automotive mechanics, fabrication, 3D printing and hands-on builds.'},
@@ -16,11 +16,12 @@ const spots=[
 ];
 window.labSpots=spots;
 let entered=false,entering=false,loaded=false,drag=null,lastDrag=0,selected=null,hovered=null,hintTimer;
+let edgePointer=null,edgeRAF=0,edgeLast=0,edgeMoving=false;
 const cursor=$('cursor'),entry=document.querySelector('.entry-ui'),socials=document.querySelector('.socials');
-const renderer=()=>viewport.classList.contains('webgl-ready')&&window.labScene?window.labScene:window.labPanorama;
-const asset=name=>'./assets/portal/'+(name.endsWith('.jpg')?'hd-':'')+name+(name==='manifest.json'?'?v=kinetic2':'');
+const renderer=()=>window.labPanorama;
+const asset=name=>'./assets/portal/'+(name.endsWith('.jpg')?'hd-':'')+name+(name==='manifest.json'?'?v=inspection1':'');
 let manifestPromise;
-window.labAssets=()=>manifestPromise??=(fetch(asset('manifest.json')).then(r=>{if(!r.ok)throw Error('Asset manifest unavailable');return r.json()}));
+window.labAssets=()=>manifestPromise??=(fetch(asset('manifest.json')).then(r=>{if(!r.ok)throw Error('Asset manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e}));
 for(const name of ['entrance-mid.jpg','entrance-open.jpg','lab-interior.jpg']){const image=new Image();image.src=asset(name);}
 for(const spot of spots){
  const el=document.createElement('button');el.className='spot';el.type='button';el.hidden=true;el.setAttribute('aria-label',spot.title);el.dataset.id=spot.id;el.innerHTML='<span aria-hidden="true"></span>';el.firstElementChild.textContent=spot.title;spot.el=el;hotspots.append(el);
@@ -43,7 +44,7 @@ function updateHotspots(){
  }
 }
 function select(spot){
- if(spot.kinetic){if(entering)return;entering=true;hideHint();spot.el.classList.add('selected');renderer()?.focus?.(spot);$('live-status').textContent='Opening rover walkthrough';setTimeout(()=>{app.classList.add('project-transition');setTimeout(()=>location.assign(spot.kinetic),reduced?0:360);},reduced?0:850);return;}
+ if(spot.kinetic){if(entering)return;entering=true;hideHint();spot.el.classList.add('selected');edgePointer=null;renderer()?.focus?.(spot);$('live-status').textContent='Opening rover walkthrough';setTimeout(()=>{app.classList.add('project-transition');setTimeout(()=>location.assign(spot.kinetic),reduced?0:360);},reduced?0:850);return;}
  selected=spot;for(const item of spots)item.el.classList.toggle('selected',item===spot);hideHint();
  $('panel-title').textContent=spot.title;$('panel-desc').textContent=spot.desc;
  const image=$('panel-image');image.hidden=true;image.onerror=()=>image.hidden=true;if(spot.image){image.onload=()=>{if(selected===spot)image.hidden=false};image.src=spot.image;}
@@ -54,41 +55,60 @@ function select(spot){
 function closePanel(){if(!selected)return;selected.el.classList.remove('selected');selected=null;panel.inert=true;panel.classList.remove('open');renderer()?.unfocus?.();}
 $('close-panel').addEventListener('click',closePanel);
 function hideHint(){clearTimeout(hintTimer);app.classList.remove('show-hint');}
-function showHint(){app.classList.add('show-hint');hintTimer=setTimeout(hideHint,6500);}
+function showHint(){app.classList.add('show-hint');}
 function finishLoading(){if(loaded)return;loaded=true;setTimeout(()=>$('loading').classList.add('done'),200);}
-window.labReady=async function(ok){
- if(ok){viewport.classList.add('webgl-ready');window.labPanorama?.deactivate();if(entered)updateHotspots();}
- else {viewport.classList.remove('webgl-ready');try{await window.labPanorama.prepare();if(entered){await window.labPanorama.activate();updateHotspots();}}catch(err){console.warn(err);}}
- finishLoading();
-};
-setTimeout(()=>{finishLoading();if(!window.labScene)window.labPanorama.prepare().catch(()=>{});},2800);
+const walk=$('walk-video');
+let walkReady=false, walkLoad=null;
+function prepareWalk(){
+ if(walkReady)return Promise.resolve(true);if(walkLoad)return walkLoad;
+ walkLoad=(async()=>{try{
+   const m=await fetch('./assets/portal/walk-manifest.json?v=1').then(r=>{if(!r.ok)throw Error('Entrance film unavailable');return r.json()});
+   const data=await Promise.all(m.parts.map(f=>fetch('./assets/portal/'+f).then(r=>{if(!r.ok)throw Error('Entrance film part unavailable');return r.arrayBuffer()})));
+   return await new Promise((resolve,reject)=>{walk.addEventListener('loadeddata',()=>{walkReady=true;resolve(true)},{once:true});walk.addEventListener('error',reject,{once:true});walk.src=URL.createObjectURL(new Blob(data,{type:'video/mp4'}));walk.load();setTimeout(()=>{if(!walkReady)reject(Error('Entrance film timed out'))},12000)});
+ }catch(e){console.warn(e);walkLoad=null;return false}})();return walkLoad;
+}
+window.labPanorama.prepare().catch(()=>{});prepareWalk();
+finishLoading();
 function playScan(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const audio=new C();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(660,audio.currentTime);o.frequency.exponentialRampToValueAtTime(920,audio.currentTime+.11);g.gain.setValueAtTime(0,audio.currentTime);g.gain.linearRampToValueAtTime(.035,audio.currentTime+.025);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.17);o.connect(g);g.connect(audio.destination);o.start(audio.currentTime);o.stop(audio.currentTime+.18);setTimeout(()=>audio.close(),700);}catch{}}
 async function enter(){
- if(entering||entered)return;entering=true;card.disabled=true;const r=card.getBoundingClientRect(),scale=Math.max(innerWidth/1008,innerHeight/630),reader=window.labScene?.scannerScreen?.()||{x:Math.min(innerWidth-20,Math.max(20,innerWidth/2+(856-504)*scale)),y:innerHeight/2+(355-315)*scale};
+ if(entering||entered)return;entering=true;card.disabled=true;const r=card.getBoundingClientRect(),scale=Math.max(innerWidth/1008,innerHeight/630),reader={x:Math.min(innerWidth-20,Math.max(20,innerWidth/2+(856-504)*scale)),y:innerHeight/2+(355-315)*scale};
  app.style.setProperty('--scan-x',(reader.x-r.left-r.width/2)+'px');app.style.setProperty('--scan-y',(reader.y-r.top-r.height/2)+'px');app.style.setProperty('--reader-x',reader.x+'px');app.style.setProperty('--reader-y',reader.y+'px');
  app.classList.add('scanning');$('scan-status').innerHTML='<i></i> Scanning card…';playScan();await wait(720);
  app.classList.add('granted');$('scan-status').innerHTML='<i></i> Access granted';$('scan-status').classList.add('success');await wait(220);
  app.classList.add('opening');
- if(window.labScene&&viewport.classList.contains('webgl-ready')){
-   await window.labScene.enter(reduced);app.classList.add('walking');
- }else{
-   await wait(560);app.classList.add('opened');await wait(650);app.classList.add('walking');await wait(1050);
-   try{await window.labPanorama.activate();}catch(e){console.warn(e);}
+ if(!reduced){
+   // A rendered camera flies through the opening portal, rather than scaling a still photograph.
+   const ready=await Promise.race([prepareWalk(),wait(2800).then(()=>false)]);
+   if(ready){
+     app.classList.add('cinematic','walking');
+     try{
+       walk.currentTime=0;const finished=new Promise(resolve=>{walk.addEventListener('ended',resolve,{once:true});walk.addEventListener('error',resolve,{once:true});});
+       await walk.play();await Promise.race([finished,wait(Math.ceil((walk.duration||5)*1000)+900)]);
+     }catch(e){console.warn(e);app.classList.remove('cinematic');app.classList.add('opened');await wait(850);}
+   }else{await wait(300);app.classList.add('opened');await wait(550);app.classList.add('walking');await wait(900);}
  }
+ try{await window.labPanorama.activate();}catch(e){
+   console.warn(e);try{await window.labPanorama.activate();}catch(e){
+     app.classList.remove('scanning','opening','opened','walking','granted','cinematic');
+     card.disabled=false;entering=false;$('scan-status').textContent='Room could not load. Scan to retry.';return;
+   }
+ }
+ app.classList.remove('cinematic');
  entered=true;app.dataset.mode='tour';entry.inert=true;hotspots.inert=false;socials.inert=false;app.classList.remove('scanning','opening','opened','walking','granted');entering=false;
  updateHotspots();showHint();$('live-status').textContent='Inside the lab. Drag to look around or tab to the visible exhibits.';
 }
 card.addEventListener('click',enter);
-if(new URLSearchParams(location.search).get('inside')==='1'){entering=true;card.disabled=true;app.dataset.mode='tour';entry.inert=true;hotspots.inert=false;socials.inert=false;window.labPanorama.prepare().then(()=>window.labPanorama.activate()).then(()=>{entered=true;entering=false;updateHotspots();showHint();}).catch(()=>{entered=true;entering=false;app.dataset.mode='tour';});}
+if(new URLSearchParams(location.search).get('inside')==='1'){entering=true;card.disabled=true;window.labPanorama.activate().then(()=>{app.dataset.mode='tour';entry.inert=true;hotspots.inert=false;socials.inert=false;entered=true;entering=false;updateHotspots();showHint();}).catch(()=>{entered=false;entering=false;card.disabled=false;$('scan-status').textContent='Scan to load the room';});}
 window.labUI={get entered(){return entered},get entering(){return entering},updateHotspots};
-function look(dx,dy){renderer()?.look?.(dx,dy);hideHint();}
+function look(dx,dy){renderer()?.look?.(dx,dy);}
 viewport.addEventListener('pointerdown',e=>{
  if(!entered||entering||e.button!==0||e.target.closest('.header,.socials,#project-panel'))return;
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,moved:false}; 
 });
 viewport.addEventListener('pointermove',e=>{
  cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px';
- if(!drag||drag.id!==e.pointerId)return;
+ if(!drag||drag.id!==e.pointerId){if(entered&&!entering&&e.pointerType==='mouse'&&!e.target.closest('.spot,.header,.socials,#project-panel')){edgePointer={x:e.clientX,y:e.clientY};if(!edgeRAF)edgeRAF=requestAnimationFrame(edgeLook);}else edgePointer=null;return;}
+ edgePointer=null;
  if(!drag.moved&&Math.hypot(e.clientX-drag.ox,e.clientY-drag.oy)<5)return;
  if(!drag.moved){drag.moved=true;viewport.setPointerCapture(e.pointerId);viewport.classList.add('dragging');cursor.classList.remove('hover');}
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;look(dx,dy);
@@ -99,7 +119,15 @@ function stopDrag(e){
  else if(!e.target.closest('.spot,#project-panel,.header,.socials'))closePanel();
  drag=null;viewport.classList.remove('dragging');
 }
-viewport.addEventListener('pointerup',stopDrag);viewport.addEventListener('pointercancel',stopDrag);viewport.addEventListener('pointerleave',()=>{cursor.classList.remove('hover');});
+function edgeLook(now){
+ edgeRAF=0;if(!edgePointer||!entered||entering||drag||selected||reduced){if(edgeMoving){renderer()?.finish?.();edgeMoving=false;}edgeLast=0;return;}
+ const dt=edgeLast?Math.min(40,now-edgeLast):16;edgeLast=now;const edge=Math.min(140,innerWidth*.12),vert=Math.min(90,innerHeight*.11);
+ const ex=edgePointer.x<edge?(edge-edgePointer.x)/edge:edgePointer.x>innerWidth-edge?-(edgePointer.x-innerWidth+edge)/edge:0;
+ const ey=edgePointer.y<vert?(vert-edgePointer.y)/vert:edgePointer.y>innerHeight-vert?-(edgePointer.y-innerHeight+vert)/vert:0;
+ if(ex||ey){edgeMoving=true;look(ex*dt*.44,ey*dt*.30);edgeRAF=requestAnimationFrame(edgeLook);}else{if(edgeMoving)renderer()?.finish?.();edgeMoving=false;edgeLast=0;}
+}
+viewport.addEventListener('pointerup',stopDrag);viewport.addEventListener('pointercancel',stopDrag);viewport.addEventListener('pointerleave',()=>{edgePointer=null;cursor.classList.remove('hover');});
+viewport.addEventListener('wheel',e=>{if(!entered||entering||e.target.closest('#project-panel'))return;e.preventDefault();look(-e.deltaX*.5,-e.deltaY*.35);renderer()?.finish?.();},{passive:false});
 window.addEventListener('keydown',e=>{if(!entered)return;if(e.key==='Escape'){closePanel();return;}const d={ArrowLeft:[50,0],ArrowRight:[-50,0],ArrowUp:[0,35],ArrowDown:[0,-35]}[e.key];if(d&&!e.target.closest('#project-panel')){e.preventDefault();look(...d);renderer()?.finish?.();}});
 window.addEventListener('resize',updateHotspots);
 })();
