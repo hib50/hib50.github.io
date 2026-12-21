@@ -5,7 +5,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches, wait=ms=>n
 const spots=[
 {id:'pcb',title:'RP2040 board',p:[-3.53,1.23,-3.25],size:[1.2,.6,.9],route:1,desc:'Custom RP2040 motion and environmental sensing board. PCB layout, embedded electronics and sensor integration.',links:[['View project','../pcb.html']],image:'../rp2040-schematic.png'},
 {id:'printers',title:'3D printing',p:[-4.43,1.48,-6.62],size:[1.9,1.3,1.15],route:2,desc:'My fabrication setup: CAD design, two Bambu Lab P1S printers, iterative part design and physical prototyping.'},
-{id:'rover',title:'Autonomous rover',p:[0,1.08,-4.91],size:[1.28,.82,1.15],route:3,desc:'MTE 502 autonomous maze-solving rover. PID feedback, ultrasonic and infrared sensing, mapping, navigation, calibration and troubleshooting.',links:[['View project','../rover.html']],image:'../project-assets/rover-ir-array.jpg'},
+{id:'rover',title:'Autonomous rover',p:[0,1.08,-4.91],size:[1.28,.82,1.15],route:3,desc:'MTE 502 autonomous maze-solving rover. IMU heading feedback, ultrasonic and infrared sensing, local navigation, navigation, calibration and troubleshooting.',links:[['View project','../rover.html']],image:'../project-assets/rover-ir-array.jpg',kinetic:'./rover-experience.html'},
 {id:'daylight',title:'Daylight harvesting',p:[4.24,1.53,-3.5],size:[1.36,1.05,.65],route:4,desc:'Controlled experiments on a sensor-driven 0–10 V lighting system, with embedded data acquisition and automated dimming.',links:[['View project','../daylight-harvesting.html']]},
 {id:'occupancy',title:'Occupancy sensing',p:[5.35,1.43,-3.53],size:[.62,.78,.63],route:4,desc:'Motion-sensing and lighting-control validation, including PIR and microwave detection and comparative energy measurements.',links:[['View research','../ecobright-phase1.html']]},
 {id:'hand',title:'Robotic hand',p:[0,1.65,-8.69],size:[.9,1.4,.8],route:5,desc:'Research into robotic hand mechanisms and grasp configurations, connecting mechanical design, actuation and control.',links:[['View project','../robotic-hand.html']]},
@@ -18,7 +18,7 @@ window.labSpots=spots;
 let entered=false,entering=false,loaded=false,drag=null,lastDrag=0,selected=null,hovered=null,hintTimer;
 const cursor=$('cursor'),entry=document.querySelector('.entry-ui'),socials=document.querySelector('.socials');
 const renderer=()=>viewport.classList.contains('webgl-ready')&&window.labScene?window.labScene:window.labPanorama;
-const asset=name=>'./assets/portal/'+name;
+const asset=name=>'./assets/portal/'+(name.endsWith('.jpg')?'hd-':'')+name+(name==='manifest.json'?'?v=kinetic1':'');
 let manifestPromise;
 window.labAssets=()=>manifestPromise??=(fetch(asset('manifest.json')).then(r=>{if(!r.ok)throw Error('Asset manifest unavailable');return r.json()}));
 for(const name of ['entrance-mid.jpg','entrance-open.jpg','lab-interior.jpg']){const image=new Image();image.src=asset(name);}
@@ -43,6 +43,7 @@ function updateHotspots(){
  }
 }
 function select(spot){
+ if(spot.kinetic){if(entering)return;entering=true;hideHint();spot.el.classList.add('selected');renderer()?.focus?.(spot);$('live-status').textContent='Opening rover walkthrough';setTimeout(()=>{app.classList.add('project-transition');setTimeout(()=>location.assign(spot.kinetic),reduced?0:360);},reduced?0:850);return;}
  selected=spot;for(const item of spots)item.el.classList.toggle('selected',item===spot);hideHint();
  $('panel-title').textContent=spot.title;$('panel-desc').textContent=spot.desc;
  const image=$('panel-image');image.hidden=true;image.onerror=()=>image.hidden=true;if(spot.image){image.onload=()=>{if(selected===spot)image.hidden=false};image.src=spot.image;}
@@ -61,7 +62,7 @@ window.labReady=async function(ok){
  finishLoading();
 };
 setTimeout(()=>{finishLoading();if(!window.labScene)window.labPanorama.prepare().catch(()=>{});},2800);
-function playScan(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const audio=new C();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(660,audio.currentTime);o.frequency.exponentialRampToValueAtTime(920,audio.currentTime+.11);g.gain.setValueAtTime(0,audio.currentTime);g.gain.linearRampToValueAtTime(.035,audio.currentTime+.025);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.17);o.connect(g);g.connect(audio.destination);o.start(audio.currentTime+.25);o.stop(audio.currentTime+.48);setTimeout(()=>audio.close(),700);}catch{}}
+function playScan(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const audio=new C();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(660,audio.currentTime);o.frequency.exponentialRampToValueAtTime(920,audio.currentTime+.11);g.gain.setValueAtTime(0,audio.currentTime);g.gain.linearRampToValueAtTime(.035,audio.currentTime+.025);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.17);o.connect(g);g.connect(audio.destination);o.start(audio.currentTime);o.stop(audio.currentTime+.18);setTimeout(()=>audio.close(),700);}catch{}}
 async function enter(){
  if(entering||entered)return;entering=true;card.disabled=true;const r=card.getBoundingClientRect(),scale=Math.max(innerWidth/1008,innerHeight/630),reader=window.labScene?.scannerScreen?.()||{x:Math.min(innerWidth-20,Math.max(20,innerWidth/2+(856-504)*scale)),y:innerHeight/2+(355-315)*scale};
  app.style.setProperty('--scan-x',(reader.x-r.left-r.width/2)+'px');app.style.setProperty('--scan-y',(reader.y-r.top-r.height/2)+'px');app.style.setProperty('--reader-x',reader.x+'px');app.style.setProperty('--reader-y',reader.y+'px');
@@ -78,6 +79,7 @@ async function enter(){
  updateHotspots();showHint();$('live-status').textContent='Inside the lab. Drag to look around or tab to the visible exhibits.';
 }
 card.addEventListener('click',enter);
+if(new URLSearchParams(location.search).get('inside')==='1'){entering=true;card.disabled=true;app.dataset.mode='tour';entry.inert=true;hotspots.inert=false;socials.inert=false;window.labPanorama.prepare().then(()=>window.labPanorama.activate()).then(()=>{entered=true;entering=false;updateHotspots();showHint();}).catch(()=>{entered=true;entering=false;app.dataset.mode='tour';});}
 window.labUI={get entered(){return entered},get entering(){return entering},updateHotspots};
 function look(dx,dy){renderer()?.look?.(dx,dy);hideHint();}
 viewport.addEventListener('pointerdown',e=>{

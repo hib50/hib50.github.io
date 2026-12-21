@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101114"><title>Autonomous rover — Hassan Iqbal</title><link rel="stylesheet" href="kinetic.css?v=1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script defer src="kinetic.js?v=1"></script><script type="module" src="kinetic-scene.js?v=1"></script></head>
+<body>
+<header class="header"><a class="identity" href="./?inside=1"><b>HI<span>.</span></b><span>Hassan Iqbal</span></a><a class="back" href="./?inside=1">← Back to lab</a></header>
+<main>
+<section class="experience" id="experience" aria-label="Interactive rover assembly walkthrough">
+<div class="sticky">
+<div class="scene-frame" id="scene-frame">
+<div class="visual" id="visual">
+<div class="render-stack" id="render-stack"><img class="stage-img active" data-stage="0" src="./assets/kinetic/stage-0.jpg" alt="Conceptual Blender model of the rover with a semicircular kinetic rail"><img class="stage-img" data-stage="1" data-src="./assets/kinetic/stage-1.jpg" alt=""><img class="stage-img" data-stage="2" data-src="./assets/kinetic/stage-2.jpg" alt=""><img class="stage-img" data-stage="3" data-src="./assets/kinetic/stage-3.jpg" alt=""><img class="stage-img" data-stage="4" data-src="./assets/kinetic/stage-4.jpg" alt=""><img class="stage-img" data-stage="5" data-src="./assets/kinetic/stage-5.jpg" alt=""><img class="stage-img" data-stage="6" data-src="./assets/kinetic/stage-6.jpg" alt=""><span id="marble" aria-hidden="true"></span></div>
+<canvas id="kinetic-canvas" aria-hidden="true"></canvas>
+<div class="scene-vignette" aria-hidden="true"></div>
+<div id="component-tag" class="component-tag" aria-hidden="true"></div>
+</div>
+<div class="model-caption">Conceptual component model · Not to scale</div>
+</div>
+<div class="stage-copy" id="stage-copy">
+<article class="chapter active" data-chapter="0"><p class="context">MTE 502 · Fall 2026</p><h1>Autonomous<br>rover<span>.</span></h1><p>From line following to navigating an unfamiliar maze. Explore the mechanical platform, the embedded system and what we learned during testing.</p><div class="tags"><span>AVR assembly</span><span>Arduino C++</span><span>Embedded controls</span></div></article>
+<article class="chapter" data-chapter="1" aria-hidden="true"><h2>Chassis &<br>drivetrain</h2><p>The Smart Robot Car V4 platform uses differential steering. Left and right motor channels vary their direction and duty cycle to move, turn and correct an uneven drivetrain.</p><dl><dt>Motor control</dt><dd>Timer0 PWM · OCR0A / OCR0B</dd><dt>Command range</dt><dd>−100% to +100% signed speed</dd></dl></article>
+<article class="chapter" data-chapter="2" aria-hidden="true"><h2>Sensing the<br>environment</h2><p>Three IR reflectance channels track the black line. A servo-mounted HC-SR04 scans the left, front and right paths. An MPU6050 provides angular feedback.</p><dl><dt>IR acquisition</dt><dd>10-bit ADC · 125 kHz ADC clock</dd><dt>Ultrasonic timing</dt><dd>10 µs trigger · 25 ms timeout</dd><dt>Servo scan</dt><dd>Timer1 PWM · 20 ms period</dd></dl></article>
+<article class="chapter" data-chapter="3" aria-hidden="true"><h2>Embedded<br>architecture</h2><p>Register-level AVR assembly handles GPIO, ADC and motor/servo PWM. Arduino C++ integrates the sensor drivers, state machine, filtering and navigation decisions.</p><div class="signal-flow"><span>IR / Sonar / IMU</span><i>↓</i><span>ATmega328P · 16 MHz</span><i>↓</i><span>PWM → Motors / Servo</span></div><dl><dt>IMU interface</dt><dd>400 kHz I²C · 14-byte reads</dd></dl></article>
+<article class="chapter" data-chapter="4" aria-hidden="true"><h2>Heading<br>feedback</h2><p>The team replaced approximate timed turns with calibrated gyro-based heading correction. A fast turn approaches the 90° target, then a slower turn corrects overshoot.</p><div class="equation">e = wrap(ψ<sub>target</sub> − ψ<sub>measured</sub>)</div><dl><dt>Calibration</dt><dd>1,000 gyroscope samples</dd><dt>Final control</dt><dd>Threshold-based corrections</dd><dt>Next refinement</dt><dd>Continuous, tuned PID control</dd></dl></article>
+<article class="chapter" data-chapter="5" aria-hidden="true"><h2>Navigation &<br>mapping</h2><p>Timed grid movements accumulated drift and alignment errors. The final logic uses local clearance scans: continue forward if clear, otherwise compare open sides and turn toward the longer path.</p><div class="maze-mini" role="img" aria-label="Example local direction scan; left open, front blocked, right open"><span class="wall">Wall</span><span class="blocked">Front<span>10 cm</span></span><span class="wall">Wall</span><span class="chosen">Left<span>65 cm</span></span><span class="rover-mini">▲</span><span>Right<span>35 cm</span></span><span class="wall">Wall</span><span>Return</span><span class="wall">Wall</span></div><small>Illustrative clearances, not logged data. Local sensing rather than a persistent map or SLAM.</small></article>
+<article class="chapter" data-chapter="6" aria-hidden="true"><h2>Back together<span>.</span></h2><p>After several hardware and software iterations, the rover completed the line tracking, ramp ascent and maze tasks.</p><div class="result-metric"><strong>&lt;40 s</strong><span>Reported successful maze runs</span></div><p class="result-note">Two different maze layouts, with no wall collisions in either reported successful run.</p></article>
+</div>
+<div class="scroll-ui"><div class="scroll-line"><i id="progress-fill"></i></div><span id="scroll-caption">Scroll to follow the marble <span aria-hidden="true">↓</span></span></div>
+</div>
+</section>
+<section class="summary" id="summary" aria-label="Full project summary">
+<div class="summary-header"><p class="context">MTE 502 · Fall 2026</p><h2>What we learned.</h2><p>Completed collaboratively in Microprocessor Systems at Toronto Metropolitan University.</p></div>
+<div class="summary-grid"><div class="summary-photo"><img src="../project-assets/rover-ir-array.jpg" alt="Photograph of the actual three-channel IR sensor array mounted on the rover" loading="lazy"><p>Actual IR sensor array from the project report.</p></div><div class="iterations"><h3>Testing & troubleshooting</h3><div><h4>IR sensor defect</h4><p>The left channel's optical separator was missing. A custom ADC threshold and slower line-tracking speed restored reliable behavior.</p></div><div><h4>Ultrasonic zero readings</h4><p>Serial diagnostics identified intermittent zero-distance returns. The stopping logic was revised to reject absent-echo values.</p></div><div><h4>Drift and overshoot</h4><p>IMU calibration, non-blocking timing and fast/fine angle correction reduced reliance on approximate timed motion.</p></div><div><h4>Maze strategy</h4><p>Local range comparison replaced rigid grid-based wall following. Persistent mapping, improved tie-breaking and PID tuning remain future improvements.</p></div></div></div>
+<div class="summary-links"><a href="../rover.html">Read full technical case study ↗</a><a href="./?inside=1">← Return to the lab</a></div>
+</section>
+</main>
+<noscript><p class="noscript">Enable JavaScript to animate the components. <a href="../rover.html">Read the full case study.</a></p></noscript>
+</body></html>

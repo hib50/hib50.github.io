@@ -16,7 +16,7 @@ function prepare(){
 }
 function draw(){
  pending=0;if(!active||!source||!context)return;
- const cw=canvas.clientWidth,ch=canvas.clientHeight||1,scale=Math.min(1,(fast?580:1180)/Math.max(cw,ch)),w=Math.max(1,Math.round(cw*scale)),h=Math.max(1,Math.round(ch*scale));
+ const cw=canvas.clientWidth,ch=canvas.clientHeight||1,scale=Math.min(fast?1:Math.min(devicePixelRatio,1.45),(fast?760:1920)/Math.max(cw,ch)),w=Math.max(1,Math.round(cw*scale)),h=Math.max(1,Math.round(ch*scale));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;buffer=null;}if(!buffer)buffer=context.createImageData(w,h);
  const pixels=new Uint32Array(buffer.data.buffer),tan=Math.tan(vfov()/2),xScale=tan*w/h,cp=Math.cos(pitch),sp=Math.sin(pitch);let i=0;
  for(let y=0;y<h;y++){const yy=(1-2*(y+.5)/h)*tan,ry=cp*yy+sp,rz=cp-sp*yy;
@@ -25,8 +25,8 @@ function draw(){
   if(fast){pixels[i++]=source[v0*sw+u0];continue;}
   const a=source[v0*sw+u0],b=source[v0*sw+(u0+1)%sw],c=source[(v0+1)*sw+u0],d=source[(v0+1)*sw+(u0+1)%sw],fx=u-Math.floor(u),fy=vy-v0;
   const wa=(1-fx)*(1-fy),wb=fx*(1-fy),wc=(1-fx)*fy,wd=fx*fy;
-  const mix=shift=>Math.round(((a>>>shift)&255)*wa+((b>>>shift)&255)*wb+((c>>>shift)&255)*wc+((d>>>shift)&255)*wd);
-  pixels[i++]=(255<<24)|(mix(16)<<16)|(mix(8)<<8)|mix(0);
+  const red=((a&255)*wa+(b&255)*wb+(c&255)*wc+(d&255)*wd+.5)|0,green=(((a>>>8)&255)*wa+((b>>>8)&255)*wb+((c>>>8)&255)*wc+((d>>>8)&255)*wd+.5)|0,blue=(((a>>>16)&255)*wa+((b>>>16)&255)*wb+((c>>>16)&255)*wc+((d>>>16)&255)*wd+.5)|0;
+  pixels[i++]=(255<<24)|(blue<<16)|(green<<8)|red;
  }}
  context.putImageData(buffer,0,0);window.labUI?.updateHotspots();
 }
