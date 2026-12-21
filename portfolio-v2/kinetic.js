@@ -6,9 +6,10 @@ let target=0,current=0,lastStage=-1,path=null,frame=0,labels=['','Motor & drivet
 window.kineticAssets=fetch('./assets/kinetic/rover-path.json').then(r=>{if(!r.ok)throw Error('Rover model metadata unavailable');return r.json()});
 window.kineticAssets.then(p=>{path=p.points;marble.classList.add('ready');schedule();}).catch(console.warn);
 imgs.slice(1).forEach((im,i)=>{im.onload=()=>{available.add(i+1);schedule();};im.src=im.dataset.src;});
-function pickProgress(){let rect=experience.getBoundingClientRect(),range=experience.offsetHeight-innerHeight;target=clamp(-rect.top/Math.max(range,1),0,1);if(reduced)current=target;}
+function pickProgress(){let rect=experience.getBoundingClientRect(),range=experience.offsetHeight-innerHeight;target=clamp(-rect.top/Math.max(range*.90,1),0,1);if(reduced)current=target;}
 function update(){
  frame=0;current=reduced?target:lerp(current,target,.22);if(Math.abs(current-target)<.0002)current=target;
+ stack.style.setProperty('--view-scale',(1.14+.15*Math.sin(Math.PI*current)).toFixed(3));
  const step=current*6,lo=Math.floor(step),hi=Math.min(6,lo+1),t=step-lo,stage=clamp(Math.round(step),0,6);
  // Crossfade only between loaded Blender views, keeping an image visible on slower connections.
  let a=available.has(lo)?lo:Math.max(...[...available].filter(i=>i<=lo)),b=available.has(hi)?hi:a;

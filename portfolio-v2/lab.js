@@ -18,7 +18,7 @@ window.labSpots=spots;
 let entered=false,entering=false,loaded=false,drag=null,lastDrag=0,selected=null,hovered=null,hintTimer;
 const cursor=$('cursor'),entry=document.querySelector('.entry-ui'),socials=document.querySelector('.socials');
 const renderer=()=>viewport.classList.contains('webgl-ready')&&window.labScene?window.labScene:window.labPanorama;
-const asset=name=>'./assets/portal/'+(name.endsWith('.jpg')?'hd-':'')+name+(name==='manifest.json'?'?v=kinetic1':'');
+const asset=name=>'./assets/portal/'+(name.endsWith('.jpg')?'hd-':'')+name+(name==='manifest.json'?'?v=kinetic2':'');
 let manifestPromise;
 window.labAssets=()=>manifestPromise??=(fetch(asset('manifest.json')).then(r=>{if(!r.ok)throw Error('Asset manifest unavailable');return r.json()}));
 for(const name of ['entrance-mid.jpg','entrance-open.jpg','lab-interior.jpg']){const image=new Image();image.src=asset(name);}
