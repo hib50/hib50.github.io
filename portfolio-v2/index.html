@@ -6,17 +6,18 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#10161a">
 <title>Hassan's Lab — Hassan Iqbal</title>
-<link rel="stylesheet" href="./preview.css?v=lab1">
-<link rel="preload" as="image" href="./assets/entrance.jpg">
+<link rel="stylesheet" href="./preview.css?v=night2">
+<link rel="preload" as="image" href="./assets/night/entrance.jpg">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script defer src="./lab.js?v=lab1"></script>
-<script type="module" src="./scene.js?v=lab1"></script>
+<script defer src="./panorama.js?v=night2"></script>
+<script defer src="./lab.js?v=night2"></script>
+<script type="module" src="./scene.js?v=night2"></script>
 </head>
 <body>
 <div id="app" data-mode="entrance">
   <main class="viewport" id="viewport" aria-label="Interactive conceptual engineering lab">
-    <div class="photo entrance-photo"></div><div class="photo interior-photo"></div><div class="photo station-photo" id="station-photo"></div>
-    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="photo entrance-photo"></div><div class="photo open-photo"></div><div class="photo interior-photo"></div><div class="photo station-photo" id="station-photo"></div>
+    <canvas id="panorama" aria-hidden="true"></canvas><canvas id="scene" aria-hidden="true"></canvas>
     <div class="grading" aria-hidden="true"></div>
     <div class="loading" id="loading" role="status">
       <div class="loading-mark"><span class="light-trail"></span><span class="mark-text">HI<span>.</span></span></div>
@@ -28,7 +29,7 @@
     </header>
     <section class="entry-ui" aria-label="Lab entrance">
       <div class="entry-content">
-        <div class="entry-title"><h1>Welcome to<br>Hassan's Lab.</h1><p>Scan your card to enter.</p></div>
+        <div class="entry-title"><h1>Hassan's Lab</h1><p>Scan your card to enter.</p></div>
         <button id="access-card" class="access-card" type="button" aria-label="Scan visitor card and enter the lab">
           <span class="card-top"><span>VISITOR</span><svg width="25" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M15 8c3 3 3 9 0 12M19 5c5 5 5 13 0 18M23 2c7 7 7 17 0 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14" r="2" fill="currentColor"/></svg></span>
           <span class="chip" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="card-name">HASSAN'S LAB</span><span class="card-bottom"><span>ACCESS CARD</span><b>SCAN <span>→</span></b></span>
@@ -40,12 +41,12 @@
       <div class="tour-heading"><div class="tour-eyebrow"><span id="station-number">01</span><span class="rule"></span><span id="station-total">07</span></div><h1 id="station-title">The lab</h1><p id="station-subtitle">A space for designing, building and testing.</p></div>
       <aside id="station-panel" class="station-panel"><div class="panel-line"></div><h2 id="panel-title"></h2><p id="panel-description"></p><div id="panel-links"></div></aside>
       <div class="tour-footer">
-        <div class="navigation-label"><span>Explore the lab</span><span id="tour-hint">Scroll or select a station</span></div>
+        <div class="navigation-label"><span>Explore the lab</span><span id="tour-hint">Drag to look around · Select a station</span></div>
         <nav id="station-rail" aria-label="Lab stations"></nav>
-        <div class="tour-actions"><button class="icon-button" id="prev-station" aria-label="Previous station">←</button><button class="icon-button next" id="next-station" aria-label="Next station">→</button><button class="text-button exit" id="restart-tour">Back to entrance</button></div>
+        <div class="tour-actions"><button class="icon-button" id="prev-station" aria-label="Previous station">←</button><button class="icon-button next" id="next-station" aria-label="Next station">→</button><button type="button" class="look-button" id="look-mode" aria-pressed="false"><span class="look-icon" aria-hidden="true">◎</span> Look around</button><button class="text-button exit" id="restart-tour">Back to entrance</button></div>
       </div>
     </section>
-    <div id="live-status" class="sr-only" aria-live="polite"></div>
+    <div class="look-hint" id="look-hint" aria-hidden="true"></div><div id="live-status" class="sr-only" aria-live="polite"></div>
   </main>
 </div>
 <noscript><div class="no-script">This preview requires JavaScript. <a href="../">View the current portfolio.</a></div></noscript>
