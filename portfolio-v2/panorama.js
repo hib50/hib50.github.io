@@ -16,7 +16,7 @@ function initGPU(img){
   const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
   if(gl.getError()!==gl.NO_ERROR)throw Error('Panorama texture unsupported');
   const uniforms=Object.fromEntries(['yaw','pitch','aspect','tanf'].map(n=>[n,gl.getUniformLocation(program,n)]));
-  return {draw(){const w=gpuCanvas.clientWidth,h=gpuCanvas.clientHeight||1,dpr=Math.min(devicePixelRatio,2,2560/Math.max(w,h));const dw=Math.max(1,Math.round(w*dpr)),dh=Math.max(1,Math.round(h*dpr));if(gpuCanvas.width!==dw||gpuCanvas.height!==dh){gpuCanvas.width=dw;gpuCanvas.height=dh;}gl.viewport(0,0,dw,dh);gl.uniform1f(uniforms.yaw,yaw);gl.uniform1f(uniforms.pitch,pitch);gl.uniform1f(uniforms.aspect,w/h);gl.uniform1f(uniforms.tanf,Math.tan(vfov()/2));gl.drawArrays(gl.TRIANGLES,0,3);}};
+  return {draw(){const w=gpuCanvas.clientWidth,h=gpuCanvas.clientHeight||1,dpr=Math.min(devicePixelRatio,2,3200/Math.max(w,h));const dw=Math.max(1,Math.round(w*dpr)),dh=Math.max(1,Math.round(h*dpr));if(gpuCanvas.width!==dw||gpuCanvas.height!==dh){gpuCanvas.width=dw;gpuCanvas.height=dh;}gl.viewport(0,0,dw,dh);gl.uniform1f(uniforms.yaw,yaw);gl.uniform1f(uniforms.pitch,pitch);gl.uniform1f(uniforms.aspect,w/h);gl.uniform1f(uniforms.tanf,Math.tan(vfov()/2));gl.drawArrays(gl.TRIANGLES,0,3);}};
  }catch(e){console.warn('Panorama GPU unavailable, using CPU projection.',e);return null;}
 }
 gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gpu=null;viewport.classList.remove('pano-gpu');schedule()});
@@ -32,7 +32,7 @@ function prepare(){
 function draw(){
  pending=0;if(!active||!source||!context)return;
  if(gpu){gpu.draw();viewport.classList.add('pano-gpu');window.labUI?.updateHotspots();return;}
- const cw=canvas.clientWidth,ch=canvas.clientHeight||1,scale=Math.min(fast?1:Math.min(devicePixelRatio,1.45),(fast?760:1920)/Math.max(cw,ch)),w=Math.max(1,Math.round(cw*scale)),h=Math.max(1,Math.round(ch*scale));
+ const cw=canvas.clientWidth,ch=canvas.clientHeight||1,scale=Math.min(fast?1:Math.min(devicePixelRatio,1.8),(fast?900:2560)/Math.max(cw,ch)),w=Math.max(1,Math.round(cw*scale)),h=Math.max(1,Math.round(ch*scale));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;buffer=null;}if(!buffer)buffer=context.createImageData(w,h);
  const pixels=new Uint32Array(buffer.data.buffer),tan=Math.tan(vfov()/2),xScale=tan*w/h,cp=Math.cos(pitch),sp=Math.sin(pitch);let i=0;
  for(let y=0;y<h;y++){const yy=(1-2*(y+.5)/h)*tan,ry=cp*yy+sp,rz=cp-sp*yy;
@@ -52,13 +52,13 @@ function project(p){
  const x=cy*dx-sy*f,z=sy*dx+cy*f,y=cp*dy-sp*z,viewZ=sp*dy+cp*z;if(viewZ<.08)return null;
  const w=canvas.clientWidth,h=canvas.clientHeight,tan=Math.tan(vfov()/2);return{x:w/2+x/viewZ/tan*h/2,y:h/2-y/viewZ/tan*h/2,depth:viewZ};
 }
-function motion(y,p,z){
+function motion(y,p,z,duration=900){
  cancelAnimationFrame(focusFrame);const start=performance.now(),a=yaw,b=pitch,c=zoom,delta=((y-a+Math.PI*3)%TAU)-Math.PI;
- function step(now){const k=clamp((now-start)/700,0,1),e=k*k*(3-2*k);yaw=a+delta*e;pitch=b+(p-b)*e;zoom=c+(z-c)*e;fast=k<1;schedule();if(k<1)focusFrame=requestAnimationFrame(step);}
+ function step(now){const k=clamp((now-start)/duration,0,1),e=k*k*(3-2*k);yaw=a+delta*e;pitch=b+(p-b)*e;zoom=c+(z-c)*e;fast=k<1;schedule();if(k<1)focusFrame=requestAnimationFrame(step);}
  focusFrame=requestAnimationFrame(step);
 }
 window.labPanorama={prepare,async activate(){await prepare();active=true;yaw=0;pitch=0;zoom=1;fast=false;viewport.classList.add('pano-ready');draw();},deactivate(){active=false;cancelAnimationFrame(focusFrame);viewport.classList.remove('pano-ready','pano-gpu');},get active(){return active},get view(){return {yaw,pitch,zoom,accelerated:!!gpu}},project,
- look(dx,dy){if(!active)return;cancelAnimationFrame(focusFrame);fast=true;yaw=(yaw-dx*.004)%TAU;pitch=clamp(pitch+dy*.004,-1.23,1.23);schedule();},finish(){if(!active)return;fast=false;schedule();},focus(s){const dx=s.p[0]-base[0],dy=s.p[1]-base[1],f=base[2]-s.p[2];motion(Math.atan2(dx,f),Math.atan2(dy,Math.hypot(dx,f)),1.1);},unfocus(){motion(yaw,pitch,1);}
+ look(dx,dy){if(!active)return;cancelAnimationFrame(focusFrame);fast=true;yaw=(yaw-dx*.004)%TAU;pitch=clamp(pitch+dy*.004,-1.23,1.23);schedule();},finish(){if(!active)return;fast=false;schedule();},focus(s){const dx=s.p[0]-base[0],dy=s.p[1]-base[1],f=base[2]-s.p[2];motion(Math.atan2(dx,f),Math.atan2(dy,Math.hypot(dx,f)),s.zoom||1.1,s.duration||900);},unfocus(){motion(yaw,pitch,1);},orient(y,p,z=1,duration=900){motion(y,p,z,duration);},settle(){fast=false;schedule();}
 };
 window.addEventListener('resize',schedule);
 })();
