@@ -3,18 +3,18 @@
 const $=id=>document.getElementById(id),app=$('app'),viewport=$('viewport'),hotspots=$('hotspots'),card=$('access-card');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches, wait=ms=>new Promise(r=>setTimeout(r,reduced?0:ms));
 const spots=[
-{id:'about',title:'About me',p:[0,1.30,-2.99],size:[2.5,.92,.12]},
-{id:'rover',title:'Autonomous rover',p:[0,2.10,-6.16],size:[1.55,1.0,1.45]},
-{id:'pcb',title:'RP2040 sensor board',p:[-1.63,1.75,-6.15],size:[.82,.50,1]},
-{id:'daylight',title:'Daylight harvesting',p:[1.63,1.94,-6.38],size:[.85,.65,.65]},
-{id:'occupancy',title:'Occupancy sensing',p:[5.35,1.43,-4.65],size:[.72,.80,.70]},
-{id:'hand',title:'Robotic hand',p:[0,1.88,-8.69],size:[.85,1.25,.80]},
-{id:'vision',title:'Gesture-controlled platform',p:[-1.45,1.42,-8.54],size:[.83,.80,.80]},
-{id:'printers',title:'Fabrication',p:[-4.43,1.48,-6.62],size:[1.9,1.3,1.15]},
-{id:'workshop',title:'Workshop',p:[-4.13,1.25,-8.86],size:[2.15,.75,.95]},
-{id:'leadership',title:'Leadership',p:[4.03,1.30,-7.89],size:[1.0,.65,.20]},
-{id:'awards',title:'Achievements & certifications',p:[4.88,2.15,-9.68],size:[1.47,.70,.20]},
-{id:'connect',title:'Connect',p:[4.42,1.05,-7.44],size:[1,.30,.55]}
+{id:'about',title:'About me',p:[0,1.30,-2.49],size:[2.5,.84,.12]},
+{id:'hexapod',title:'RGB-D hexapod',p:[-4.62,1.60,-7.46],size:[2.1,.75,1.6]},
+{id:'pcb',title:'RP2040 sensor board',p:[-2.25,1.63,-7.10],size:[1.15,.50,1]},
+{id:'rover',title:'Autonomous rover',p:[0,1.78,-7.32],size:[1.55,1.0,1.45]},
+{id:'daylight',title:'Daylight harvesting',p:[2.30,1.63,-7.10],size:[1.34,.72,.65]},
+{id:'hand',title:'Robotic hand',p:[4.61,1.83,-7.46],size:[.85,1.25,.80]},
+{id:'vision',title:'Gesture-controlled platform',p:[-.98,2.30,-9.35],size:[.83,.80,.80]},
+{id:'printers',title:'Fabrication',p:[-3.46,2.43,-9.26],size:[1.9,1.3,1.15]},
+{id:'occupancy',title:'Occupancy sensing',p:[3.05,2.38,-9.30],size:[1.1,.80,.70]},
+{id:'awards',title:'Achievements & certifications',p:[5.90,2.15,-3.46],size:[.12,.75,.70]},
+{id:'leadership',title:'Leadership',p:[5.90,2.15,-4.32],size:[.12,.75,.70]},
+{id:'connect',title:'Connect',p:[-5.90,2.15,-3.46],size:[.12,.75,.70]}
 ];
 window.labSpots=spots;
 let entered=false,entering=false,loaded=false,drag=null,lastDrag=0,selected=null,hovered=null,hintTimer;
@@ -23,7 +23,7 @@ const cursor=$('cursor'),entry=document.querySelector('.entry-ui');
 const renderer=()=>window.labPanorama;
 const asset=name=>'./assets/portal/'+(name.endsWith('.jpg')?'hd-':'')+name+(name==='manifest.json'?'?v=inspection1':'');
 let manifestPromise;
-window.labAssets=()=>manifestPromise??=(fetch('./assets/rebuild/room-manifest.json?v=reconstructed1').then(r=>{if(!r.ok)throw Error('Asset manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e}));
+window.labAssets=()=>manifestPromise??=(fetch('./assets/showcase/room-manifest.json?v=showcase2').then(r=>{if(!r.ok)throw Error('Asset manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e}));
 for(const name of ['entrance-mid.jpg','entrance-open.jpg']){const image=new Image();image.src=asset(name);}
 for(const spot of spots){
  const el=document.createElement('button');el.className='spot';el.type='button';el.hidden=true;el.setAttribute('aria-label',spot.title);el.dataset.id=spot.id;el.innerHTML='<span aria-hidden="true"></span>';el.firstElementChild.textContent=spot.title;spot.el=el;hotspots.append(el);
@@ -103,7 +103,7 @@ viewport.addEventListener('pointermove',e=>{
  if(!drag||drag.id!==e.pointerId){if(entered&&!entering&&window.studio?.freeMode&&e.pointerType==='mouse'&&!e.target.closest('.spot,.header,button,a,#case-study')){edgePointer={x:e.clientX,y:e.clientY};if(!edgeRAF)edgeRAF=requestAnimationFrame(edgeLook);}else edgePointer=null;return;}
  edgePointer=null;
  if(!drag.moved&&Math.hypot(e.clientX-drag.ox,e.clientY-drag.oy)<5)return;
- if(!drag.moved){drag.moved=true;if(drag.scrollCopy&&drag.scrollCopy.scrollHeight>drag.scrollCopy.clientHeight+5&&Math.abs(e.clientY-drag.oy)>Math.abs(e.clientX-drag.ox)*1.4){drag.copyScroll=true;}else if(e.pointerType==='touch'&&Math.abs(e.clientY-drag.oy)>Math.abs(e.clientX-drag.ox)*1.4){drag.tourSwipe=true;}else window.studio?.free();viewport.setPointerCapture(e.pointerId);viewport.classList.add('dragging');cursor.classList.remove('hover');}
+ if(!drag.moved){drag.moved=true;if(drag.scrollCopy&&drag.scrollCopy.scrollHeight>drag.scrollCopy.clientHeight+5&&Math.abs(e.clientY-drag.oy)>Math.abs(e.clientX-drag.ox)*1.4){drag.copyScroll=true;}else if(e.pointerType==='touch'&&Math.abs(e.clientY-drag.oy)>Math.abs(e.clientX-drag.ox)*1.4){drag.tourSwipe=true;}else if(!e.target.closest('#gallery'))window.studio?.free();viewport.setPointerCapture(e.pointerId);viewport.classList.add('dragging');cursor.classList.remove('hover');}
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(drag.copyScroll)drag.scrollCopy.scrollTop-=dy;else if(!drag.tourSwipe)look(dx,dy);
 });
 function stopDrag(e){if(!drag||drag.id!==e.pointerId)return;if(drag.moved){lastDrag=Date.now();if(drag.copyScroll){}else if(drag.tourSwipe&&Math.abs(drag.y-drag.oy)>32)window.studio?.step(drag.y<drag.oy?1:-1);else renderer()?.finish?.();}drag=null;viewport.classList.remove('dragging');}

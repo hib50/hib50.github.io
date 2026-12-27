@@ -3,7 +3,7 @@
 'use strict';
 const canvas=document.getElementById('panorama'),gpuCanvas=document.getElementById('scene'),viewport=document.getElementById('viewport');
 let context,source,sw,sh,loading,active=false,yaw=0,pitch=-.045,pending=0,fast=false,buffer,zoom=1,focusFrame=0,gpu=null;
-const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),base=[0,1.92,-1.2];
+const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),base=[0,1.93,-.85];
 const vfov=()=>{const aspect=canvas.clientWidth/(canvas.clientHeight||1);return (aspect<.8?75*Math.PI/180:2*Math.atan(Math.tan(53.3*Math.PI/360)*Math.min(1,1.6/aspect)))/zoom;};
 function initGPU(img){
  try{
@@ -26,7 +26,7 @@ function prepare(){
   const scratch=document.createElement('canvas');sw=scratch.width=img.naturalWidth;sh=scratch.height=img.naturalHeight;
   const r=scratch.getContext('2d',{willReadFrequently:true});r.drawImage(img,0,0);source=new Uint32Array(r.getImageData(0,0,sw,sh).data.buffer);gpu=initGPU(img);URL.revokeObjectURL(img.src);context=canvas.getContext('2d',{alpha:false});resolve();
  }catch(e){reject(e)}};img.onerror=()=>reject(Error('Panoramic image unavailable'));
- window.labAssets().then(m=>Promise.all(m.panoramaParts.map(f=>fetch('./assets/rebuild/'+f).then(r=>{if(!r.ok)throw Error('Panorama data unavailable');return r.arrayBuffer()})))).then(parts=>img.src=URL.createObjectURL(new Blob(parts,{type:'image/jpeg'}))).catch(reject);
+ window.labAssets().then(m=>Promise.all(m.panoramaParts.map(f=>fetch('./assets/showcase/'+f).then(r=>{if(!r.ok)throw Error('Panorama data unavailable');return r.arrayBuffer()})))).then(parts=>img.src=URL.createObjectURL(new Blob(parts,{type:'image/jpeg'}))).catch(reject);
  });loading=loading.catch(e=>{loading=null;source=null;throw e});return loading;
 }
 function draw(){
