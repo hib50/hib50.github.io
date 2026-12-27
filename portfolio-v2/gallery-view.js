@@ -1,5 +1,5 @@
 import {THREE,GLTFLoader,RoomEnvironment} from './vendor-runtime.js?v=inspection1';
-import {dressLab} from './lab-dressing.js?v=night7';
+import {dressLab} from './lab-dressing.js?v=night7b';
 const B=a=>new THREE.Vector3(a[0],a[2],-a[1]),C=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=t=>t*t*(3-2*t);
 export async function createGalleryView(canvas,changed){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});

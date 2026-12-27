@@ -2,7 +2,7 @@
 export function dressLab(THREE,root,scene){
  const hex=n=>new THREE.Color(n);
  const basic=(color,name)=>new THREE.MeshBasicMaterial({color,toneMapped:false,name});
- const red=basic(0xff365d,'Ruby recessed strip'),blue=basic(0x568cff,'Night blue recessed strip'),amber=basic(0xf0ac59,'Amber task strip'),soft=basic(0xbecbde,'Muted exhibit light'),violet=basic(0x6759e8,'Indigo strip');
+ const red=basic(0xff5573,'Ruby recessed strip'),blue=basic(0x6c9bff,'Night blue recessed strip'),amber=basic(0xffbd6d,'Amber task strip'),soft=basic(0xbecbde,'Muted exhibit light'),violet=basic(0x6759e8,'Indigo strip');
  // Cheap, analytically shaded indirect light on the architecture only. No noisy
  // rendering, bloom pass, white specular blobs or extra dynamic point lights.
  function finish(kind){
@@ -10,23 +10,26 @@ export function dressLab(THREE,root,scene){
   m.onBeforeCompile=s=>{
    s.vertexShader='varying vec3 labPos;\n'+s.vertexShader;
    s.vertexShader=s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nlabPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
-   s.fragmentShader='varying vec3 labPos;\n'+s.fragmentShader;
+   s.fragmentShader='varying vec3 labPos;\nfloat labSq(float x){return x*x;}\n'+s.fragmentShader;
    const code=kind==='wall'? `
-     float top=exp(-pow((labPos.y-3.34)/.84,2.));
-     float bottom=exp(-pow((labPos.y-.20)/.66,2.));
-     float middle=exp(-pow((labPos.y-1.06)/.40,2.));
+     float top=exp(-labSq((labPos.y-3.34)/.84));
+     float bottom=exp(-labSq((labPos.y-.20)/.66));
+     float middle=exp(-labSq((labPos.y-1.06)/.40));
      float rhythm=.65+.35*cos(labPos.z*1.08);
-     outgoingLight=vec3(.012,.017,.029)+top*vec3(.008,.026,.125)*rhythm+bottom*vec3(.105,.008,.023)*rhythm+middle*vec3(.054,.022,.004);
+     float portal=exp(-labSq(labPos.z/.65))*(exp(-labSq((abs(labPos.x)-2.23)/.50))+exp(-labSq((labPos.y-3.0)/.38)));
+     float railGlow=exp(-labSq((labPos.y-.19)/.24));
+     outgoingLight=vec3(.009,.013,.024)+top*vec3(.010,.032,.18)*rhythm+bottom*vec3(.15,.009,.027)*rhythm+middle*vec3(.071,.027,.003)+portal*vec3(.25,.012,.028)+railGlow*vec3(.10,.003,.012);
+    
     `:kind==='ceiling'?`
-     float outer=exp(-pow((abs(labPos.x)-5.55)/.85,2.));
-     float stripe=exp(-pow((abs(labPos.x)-2.70)/.65,2.));
-     float warm=exp(-pow((abs(labPos.x)-.8)/1.35,2.))*(.35+.65*exp(-pow((labPos.z+6.7)/3.5,2.)));
-     outgoingLight=vec3(.006,.009,.020)+outer*vec3(.009,.028,.13)+stripe*vec3(.011,.015,.062)+warm*vec3(.028,.014,.004);
+     float outer=exp(-labSq((abs(labPos.x)-5.55)/.85));
+     float stripe=exp(-labSq((abs(labPos.x)-2.70)/.65));
+     float warm=exp(-labSq((abs(labPos.x)-.8)/1.35))*(.35+.65*exp(-labSq((labPos.z+6.7)/3.5)));
+     outgoingLight=vec3(.006,.009,.020)+outer*vec3(.012,.035,.21)+stripe*vec3(.017,.021,.11)+warm*vec3(.047,.020,.004);
     `:kind==='floor'?`
-     float side=exp(-pow((abs(labPos.x)-5.7)/1.00,2.));
-     float aisle=exp(-pow((abs(labPos.x)-1.92)/.52,2.));
-     float back=exp(-pow((labPos.z+6.4)/2.2,2.));
-     outgoingLight=vec3(.013,.018,.028)+side*vec3(.055,.008,.015)+aisle*vec3(.012,.026,.071)+back*vec3(.017,.012,.009);
+     float side=exp(-labSq((abs(labPos.x)-5.7)/1.00));
+     float aisle=exp(-labSq((abs(labPos.x)-1.92)/.52));
+     float back=exp(-labSq((labPos.z+6.4)/2.2));
+     outgoingLight=vec3(.013,.018,.028)+side*vec3(.085,.009,.020)+aisle*vec3(.016,.035,.115)+back*vec3(.017,.012,.009);
     `:`
      float y=clamp(labPos.y/3.5,0.,1.);
      outgoingLight=vec3(.008,.012,.021)+vec3(.012,.017,.027)*y;
