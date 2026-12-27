@@ -9,9 +9,9 @@ const reveal=(el,delay=0)=>{el.classList.add('reveal-line');el.style.setProperty
 function elem(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
 function revealAppend(parent,child,delay){parent.append(reveal(child,delay));return child;}
 function show(e,on){e.hidden=!on;e.inert=!on;}
-function focus(id,zoom=1.2){const spot=window.labUI?.spots.find(s=>s.id===id);if(spot)window.labPanorama?.focus({...spot,zoom,duration:reduced?1:1150});}
-function orient(y,p,z=1){window.labPanorama?.orient(y,p,z,reduced?1:1150);}
-function phaseSet(p){if(p!=='gallery'&&p!=='approach'){galleryView?.pause();selectionToken++;selectionActive=false;$('cursor')?.classList.remove('hover');}phase=p;app.dataset.phase=p;window.labUI?.resetEdge();}
+function focus(id,zoom=1.2){if(galleryView?.inside&&galleryLayout)return galleryView.focus(id,galleryLayout,reduced?0:1150);const spot=window.labUI?.spots.find(s=>s.id===id);if(spot)window.labPanorama?.focus({...spot,zoom,duration:reduced?1:1150});}
+function orient(y,p,z=1){if(galleryView?.inside)return;window.labPanorama?.orient(y,p,z,reduced?1:1150);}
+function phaseSet(p){if(p!=='gallery'&&p!=='approach'){selectionToken++;selectionActive=false;$('cursor')?.classList.remove('hover');}phase=p;app.dataset.phase=p;window.labUI?.resetEdge();}
 function announce(t){$('live-status').textContent=t;}
 function setProgress(n){progress.classList.toggle('active',n>=0);progress.querySelector('i').style.width=((n+1)/stageNames.length*100)+'%';progress.querySelector('span').textContent=stageNames[n]||'';}
 function clearCase(){if(project){frameToken++;model?.pause?.();project=null;}show(caseEl,false);returnButton.hidden=true;callouts.replaceChildren();}
@@ -33,7 +33,7 @@ function go(n){
    hint.textContent=n===0?'Scroll to continue · Drag to look around':'Scroll to reveal the projects · Drag to look around';
  }else if(n===2){
    if(!introViewed){go(0);return;}
-   phaseSet('gallery');orient(0,.04,1);show(gallery,true);returnButton.hidden=true;hint.textContent='Select any project · Scroll to achievements';enterGallery();
+   phaseSet('gallery');orient(0,.04,1);show(gallery,true);returnButton.hidden=true;hint.textContent='Select any project · Drag to look around · Scroll to achievements';enterGallery();
  }else if(n===3){
    phaseSet('story');focus('awards',1.45);renderStory('awards',{title:'Achievements & certifications',body:'Professional development and engineering experience.',list:content.awards});hint.textContent='Scroll to leadership · Drag to look around';
  }else if(n===4){
@@ -45,7 +45,7 @@ function go(n){
 }
 function free(){
  if(phase==='case')return;
- clearTimeout(storyTimer);show(story,false);show(gallery,false);phaseSet('free');progress.classList.remove('active');window.labPanorama?.unfocus();hint.textContent=introViewed?'Click an exhibit · Scroll to resume':'Scroll to begin · Click the central monitor';
+ clearTimeout(storyTimer);show(story,false);show(gallery,false);phaseSet('free');progress.classList.remove('active');if(!galleryView?.inside)window.labPanorama?.unfocus();hint.textContent=introViewed?'Click an exhibit · Scroll to resume':'Scroll to begin · Click the desk monitor';
 }
 function back(){if(project){galleryFromCase=true;go(2);return;}if(phase==='gallery'||phase==='story'){free();return;}if(introViewed)go(2);else go(0);}
 function openSpot(id){
@@ -61,13 +61,13 @@ function openSpot(id){
 const exhibitOrder=['hexapod','pcb','rover','daylight','hand','printers','vision','occupancy'];
 const shortNames={hexapod:'RGB-D hexapod',pcb:'RP2040 board',vision:'Gesture control',rover:'Autonomous rover',daylight:'Daylight harvesting',occupancy:'Occupancy sensing',hand:'Robotic hand',printers:'Fabrication'};
 const galleryScene=$('gallery-stage'),galleryFallback=$('gallery-fallback'),galleryCanvas=$('gallery-canvas'),markers=$('gallery-markers'),selection=$('gallery-selection');
-let galleryFromCase=false;
+let galleryFromCase=false,layoutPromise=null;
 function renderGallery(){
  const list=$('project-list');
  const mark=(id,on)=>{gallery.querySelectorAll('[data-project="'+id+'"]').forEach(e=>e.classList.toggle('exhibit-hover',on));$('cursor').classList.toggle('hover',on);};
  const bindHover=b=>{let id=b.dataset.project;b.addEventListener('pointerenter',()=>mark(id,true));b.addEventListener('pointerleave',()=>mark(id,false));b.addEventListener('focus',()=>mark(id,true));b.addEventListener('blur',()=>mark(id,false));};
  exhibitOrder.forEach((id)=>{const p=projects[id],b=elem('button',shortNames[id]);b.type='button';b.dataset.project=id;b.onclick=()=>selectExhibit(id);bindHover(b);list.append(b);});
- fetch('./assets/showcase/layout.json?v=showcase2').then(r=>{if(!r.ok)throw Error('Gallery data unavailable');return r.json();}).then(a=>{
+ layoutPromise=fetch('./assets/live/layout.json?v=live6').then(r=>{if(!r.ok)throw Error('Gallery data unavailable');return r.json();}).then(a=>{
   galleryLayout=a;markers.replaceChildren();
   // Preload the high-quality tiled WebP, preserving the initial direct image if a part fails.
   if(a.galleryImageParts)Promise.all(a.galleryImageParts.map(p=>fetch('./assets/showcase/'+p).then(r=>{if(!r.ok)throw Error('Image part unavailable');return r.arrayBuffer();}))).then(parts=>{
@@ -75,24 +75,24 @@ function renderGallery(){
   }).catch(()=>{});
   for(const [id,p] of Object.entries(a.exhibits)){
    const b=elem('button',null,'gallery-marker');b.type='button';b.dataset.project=id;b.setAttribute('aria-label','Inspect '+projects[id].name);b.append(elem('i',null,'gallery-pin'),elem('span',shortNames[id]));b.onclick=()=>selectExhibit(id);bindHover(b);markers.append(b);
-  }updateGalleryMarkers();
- }).catch(e=>console.warn(e));
+  }updateGalleryMarkers();return a;
+ }).catch(e=>{console.warn(e);return null;});
 }
 function updateGalleryMarkers(){
  if(!galleryLayout||gallery.hidden)return;
  const w=galleryScene.clientWidth,h=galleryScene.clientHeight,iw=2240,ih=1260,scale=(w/h>=iw/ih?w/iw:Math.min(w/iw,h/ih));
  gallery.querySelectorAll('.gallery-marker').forEach(b=>{
   const data=galleryLayout.exhibits[b.dataset.project];
-  const q=galleryView&&galleryCanvas.classList.contains('active')?galleryView.project(data.target):[(w-iw*scale)/2+data.uv[0]*iw*scale,(h-ih*scale)/2+data.uv[1]*ih*scale];
+  const q=galleryView?.inside&&galleryCanvas.classList.contains('active')?galleryView.project(data.target):[(w-iw*scale)/2+data.uv[0]*iw*scale,(h-ih*scale)/2+data.uv[1]*ih*scale];
   if(!q||q[0]<10||q[0]>w-10||q[1]<10||q[1]>h-10){b.style.visibility='hidden';return;}b.style.visibility='';b.style.left=q[0]+'px';b.style.top=q[1]+'px';
  });
 }
 function preloadGallery(){
- if(galleryPromise||reduced)return;
- galleryPromise=import('./gallery-view.js?v=showcase3').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();})).then(v=>{galleryView=v;return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});
+ if(galleryPromise)return galleryPromise;
+ galleryPromise=Promise.all([layoutPromise,import('./gallery-view.js?v=live6').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();window.labUI?.updateHotspots();}))]).then(([layout,v])=>{if(!layout)throw Error('Layout unavailable');if(window.labUI?.entered&&!app.classList.contains('lab-live'))return null;galleryView=v;window.liveLab=v;galleryCanvas.classList.add('active');app.classList.add('lab-live');v.entrance();return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});return galleryPromise;
 }
 function enterGallery(){
- const token=++selectionToken;selectionActive=false;galleryReady=false;gallery.classList.remove('arrived','selecting','fallback-focus');galleryFallback.style.transform='';galleryFallback.style.transformOrigin='50% 50%';selection.textContent='';galleryCanvas.classList.remove('active');returnButton.hidden=true;
+ const token=++selectionToken;selectionActive=false;galleryReady=false;gallery.classList.remove('arrived','selecting','fallback-focus');galleryFallback.style.transform='';galleryFallback.style.transformOrigin='50% 50%';selection.textContent='';returnButton.hidden=true;
  const returning=galleryFromCase;galleryFromCase=false;
  // The fallback advances past the monitor via two camera-composed render views.
  // WebGL travels an actual curved path around the desk and toward the exhibits.
@@ -100,8 +100,8 @@ function enterGallery(){
  else gallery.classList.remove('approaching');
  updateGalleryMarkers();
  const finish=()=>{if(token!==selectionToken||phase!=='gallery')return;galleryReady=true;gallery.classList.remove('approaching');gallery.classList.add('arrived');updateGalleryMarkers();};
- if(galleryView&&galleryLayout){
-  galleryCanvas.classList.add('active');galleryView.overview(galleryLayout,returning||reduced).then(finish);
+ if(galleryView?.inside&&galleryLayout){
+  galleryCanvas.classList.add('active');galleryView.overview(galleryLayout,reduced).then(finish);
  }else{
   setTimeout(finish,reduced||returning?10:1250);
   preloadGallery();
@@ -114,7 +114,7 @@ async function selectExhibit(id){
  if(phase!=='gallery'){openCase(id);return;}
  const token=++selectionToken;$('cursor').classList.remove('hover');gallery.querySelectorAll('.exhibit-hover').forEach(e=>e.classList.remove('exhibit-hover'));selectionActive=true;galleryReady=false;gallery.classList.remove('approaching','arrived');gallery.classList.add('selecting');selection.textContent=shortNames[id];hint.textContent='Approaching exhibit…';
  const d=galleryLayout?.exhibits[id];let duration=reduced?0:1150;
- if(galleryView&&galleryCanvas.classList.contains('active')&&d){
+ if(galleryView?.inside&&galleryCanvas.classList.contains('active')&&d){
   await galleryView.approach(d,duration);
  }else{
   const [x,y]=d?.uv||[.5,.5],w=galleryScene.clientWidth,h=galleryScene.clientHeight,s=(w/h>=2240/1260?w/2240:Math.min(w/2240,h/1260)),px=(w-2240*s)/2+x*2240*s,py=(h-1260*s)/2+y*1260*s;
@@ -126,7 +126,10 @@ async function selectExhibit(id){
  galleryFromCase=true;openCase(id);
 }
 function drawFlow(nodes){
- diagram.replaceChildren();for(let i=0;i<nodes.length;i++){const [title,desc]=nodes[i];const d=elem('div',null,'flow-node');d.style.setProperty('--delay',(100+i*170)+'ms');d.append(elem('strong',title),elem('small',desc));diagram.append(d);}
+ diagram.replaceChildren();const track=elem('div',null,'flow-track');diagram.append(track);
+ nodes.forEach(([title,desc],i)=>{const d=elem('div',null,'flow-node');d.style.setProperty('--delay',(180+i*650)+'ms');d.style.setProperty('--node',i);const titleEl=elem('strong',title),detail=elem('small',desc);d.append(titleEl,detail);track.append(d);
+ if(!reduced){titleEl.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:340,delay:260+i*650,fill:'both',easing:'steps('+Math.max(8,Math.min(32,title.length))+')'});}
+ });
 }
 async function prepareRover(){
  if(!poses){try{const r=await fetch(asset('rover-poses.json'));if(r.ok)poses=await r.json();}catch{}}
@@ -201,9 +204,9 @@ function wheel(delta,mode=0){if(!delta)return;delta*=mode===1?16:mode===2?innerH
 let touch=null;caseEl.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!e.target.closest('button,a'))touch={x:e.clientX,y:e.clientY,id:e.pointerId};});caseEl.addEventListener('pointerup',e=>{if(touch&&touch.id===e.pointerId&&Math.abs(e.clientY-touch.y)>55&&Math.abs(e.clientY-touch.y)>Math.abs(e.clientX-touch.x)*1.4)step(e.clientY<touch.y?1:-1);touch=null;});caseEl.addEventListener('pointercancel',()=>touch=null);
 returnButton.onclick=()=>{galleryFromCase=true;go(2);};
 window.addEventListener('resize',()=>{galleryView?.resize();updateGalleryMarkers();placeCallouts();model?.resize?.();});
-window.studio={get freeMode(){return phase==='free'||phase==='arrival'},get inCase(){return !!project},go,step,wheel,openSpot,free,back,onEnter(){phaseSet('arrival');hint.textContent='Scroll to begin · Drag to look around';const q=new URLSearchParams(location.search);if(q.get('project')&&projects[q.get('project')]){introViewed=true;openCase(q.get('project'));} }};
+window.studio={get freeMode(){return phase==='free'||phase==='arrival'||(phase==='gallery'&&!selectionActive&&galleryReady)}, get galleryMode(){return phase==='gallery'},prepareLive:preloadGallery,async enterLive(instant=false){const v=await preloadGallery();if(!v)return false;await v.enter(galleryLayout,instant||reduced);return true;},get inCase(){return !!project},go,step,wheel,openSpot,free,back,onEnter(){phaseSet('arrival');hint.textContent='Scroll to begin · Drag to look around';const q=new URLSearchParams(location.search);if(q.get('project')&&projects[q.get('project')]){introViewed=true;openCase(q.get('project'));} }};
 renderGallery();
- setTimeout(preloadGallery,2500);
+ preloadGallery();
  // Warm rendered fallback views progressively without blocking the entrance.
  setTimeout(()=>{for(let i=0;i<6;i++){const im=new Image();im.src=asset('rover-'+String(i).padStart(2,'0')+'.webp');}fetch(asset('rover-poses.json')).then(r=>r.ok?r.json():null).then(p=>{if(p)poses=p;}).catch(()=>{});},1800);
 })();

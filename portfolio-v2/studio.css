@@ -147,3 +147,46 @@
  #gallery-fallback{object-fit:cover}
 }
 .gallery-head p{font-weight:550;color:#f5f6f8;text-shadow:0 1px 5px #000,0 1px 12px #000}
+/* A single live architectural scene. No film, raster scaling or blur on the GPU path. */
+#app.lab-live #gallery-canvas{position:absolute;inset:0;left:0;top:0;width:100%;height:100%;transform:none;z-index:3;opacity:1;transition:none;pointer-events:none}
+#app.lab-live .photo,#app.lab-live #walk-video,#app.lab-live #panorama,#app.lab-live #scene{opacity:0!important;visibility:hidden}
+#app.lab-live .grade{background:linear-gradient(180deg,#06091350,transparent 19%,transparent 78%,#06091342);pointer-events:none}
+#app.lab-live #gallery,#app.lab-live #gallery-stage{background:transparent}
+#app.lab-live #gallery-stage{inset:0}
+#app.lab-live #gallery-fallback,#app.lab-live #gallery-stage::after{display:none!important}
+#app.lab-live #gallery-shade{background:linear-gradient(180deg,#080b136c 0%,transparent 22%,transparent 76%,#080b1355)}
+#app.lab-live .fog{display:block;opacity:0}
+#app.lab-live.opening .fog{opacity:.58}
+#app.lab-live.opening .fog i{filter:blur(28px);background:radial-gradient(ellipse,#b4c7e151,#8aa8d229 44%,transparent 69%)}
+#app.lab-live[data-mode=tour] #hotspots{z-index:17}
+#app.lab-live[data-phase=gallery] #hotspots{visibility:visible!important;pointer-events:none}
+#app.lab-live[data-phase=gallery] #hotspots .spot{visibility:hidden;pointer-events:none}
+#app.lab-live[data-phase=gallery] #hotspots .spot:is([data-id=awards],[data-id=leadership],[data-id=connect]):not([hidden]){visibility:visible;pointer-events:auto}
+#app.lab-live[data-phase=gallery] #hotspots .spot:is([data-id=awards],[data-id=leadership],[data-id=connect]){background:transparent;border-color:transparent}
+#app.lab-live[data-phase=gallery] #hotspots .spot:is([data-id=awards],[data-id=leadership],[data-id=connect]):hover{border-color:#88aaff;box-shadow:0 0 20px #406dff44}
+#app.lab-live[data-phase=gallery] #hotspots .spot:is([data-id=awards],[data-id=leadership],[data-id=connect]) span{opacity:1;transform:translate(-50%,0);font-size:11px;white-space:nowrap;background:#101927b8;border:1px solid #829cff65;color:#e0e9ff}
+#app.lab-live:has(#gallery.selecting) #hotspots,#app.lab-live:has(#gallery.approaching) #hotspots{visibility:hidden!important;pointer-events:none}
+#app.lab-live[data-phase=story] #hotspots,#app.lab-live[data-phase=case] #hotspots{visibility:hidden!important}
+#app.lab-live #story[data-kind=profile]{place-items:center end;padding:100px 5vw 75px;background:linear-gradient(90deg,transparent 20%,#080b1333 64%,#080b1380)}
+#app.lab-live #story[data-kind=profile] #story-inner{width:min(46vw,570px);max-height:74vh;padding:clamp(22px,2.5vw,44px);background:linear-gradient(135deg,#0b121cdb,#0a121ac5);backdrop-filter:blur(8px);box-shadow:0 14px 50px #0004}
+#app.lab-live #story[data-kind=profile] .story-title{font-size:clamp(34px,4vw,57px)}
+#app.lab-live #story[data-kind=profile] .story-facts{grid-template-columns:1fr;gap:9px;margin-top:20px}
+#app.lab-live #story[data-kind=profile] .story-fact{padding-top:8px}
+#app.lab-live #story[data-kind=profile] .story-head{margin-bottom:12px}
+#app.lab-live #story[data-kind=profile] .story-body{font-size:clamp(13px,1.12vw,15px);line-height:1.6}
+#app.lab-live #story[data-kind=profile] .story-sub{font-size:11px}
+@media(max-width:700px){#app.lab-live #story[data-kind=profile]{place-items:end center;padding:70px 14px 58px}#app.lab-live #story[data-kind=profile] #story-inner{width:100%;max-height:59vh;padding:20px}#app.lab-live #gallery-canvas{width:100%;height:100%}}
+/* Clean, sequential engineering-story visualizations. Text remains readable during motion. */
+@keyframes clean-reveal{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.reveal-line{animation-name:clean-reveal}
+#case-diagram{perspective:900px;perspective-origin:50% 45%;overflow:hidden;padding:16px 7%}
+.flow-track{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;width:100%;height:100%;transform-style:preserve-3d}
+.flow-node{flex:0 1 auto;max-height:calc(100% - 10px);width:min(84%,430px);padding:clamp(10px,1.3vh,16px) 20px;min-height:0;background:linear-gradient(115deg,#233142e8,#101923f5 80%);border-left:2px solid #7ea8ff;border-top:1px solid #7b9cc367;border-bottom:1px solid #768ba52a;box-shadow:0 6px 16px #0005;transform-origin:center;animation:flow-arrive .67s cubic-bezier(.2,.72,.2,1) both;animation-delay:var(--delay);will-change:transform,opacity}
+.flow-node small{display:block;line-height:1.35;animation:clean-reveal .36s ease both;animation-delay:calc(var(--delay) + 290ms)}
+.flow-node:not(:last-child)::after{height:20px;width:2px;background:linear-gradient(#a5bfff,#536ce6,#ff5374);box-shadow:0 0 9px #849cff;transform-origin:top;animation:trace-draw .4s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--delay) + 275ms)}
+.flow-node::before{content:"";position:absolute;left:-2px;width:2px;top:0;height:100%;background:#ff526a;box-shadow:0 0 16px #ff536c;animation:active-trace .65s ease both;animation-delay:var(--delay)}
+@keyframes flow-arrive{0%{opacity:0;transform:translate3d(0,28px,-180px) rotateX(-17deg)}65%{opacity:1;transform:translate3d(0,0,18px) rotateX(2deg)}100%{opacity:1;transform:translate3d(0,0,0) rotateX(0)}}
+@keyframes trace-draw{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:.9}}
+@keyframes active-trace{0%{opacity:0;transform:scaleY(.1)}35%{opacity:1;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1)}}
+@media(max-width:650px),(max-height:660px){.flow-track{gap:12px}.flow-node{padding:8px 13px}.flow-node:not(:last-child)::after{height:12px}.flow-node strong{font-size:14px;margin-bottom:2px}.flow-node small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.flow-node,.flow-node::before,.flow-node::after,.flow-node small,.reveal-line{animation-duration:.001s!important;animation-delay:0s!important}}
