@@ -190,3 +190,9 @@
 @keyframes active-trace{0%{opacity:0;transform:scaleY(.1)}35%{opacity:1;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1)}}
 @media(max-width:650px),(max-height:660px){.flow-track{gap:12px}.flow-node{padding:8px 13px}.flow-node:not(:last-child)::after{height:12px}.flow-node strong{font-size:14px;margin-bottom:2px}.flow-node small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.flow-node,.flow-node::before,.flow-node::after,.flow-node small,.reveal-line{animation-duration:.001s!important;animation-delay:0s!important}}
+/* Remove accidental browser text highlighting while turning around the room. */
+#viewport{user-select:none;-webkit-user-select:none}
+#story-inner,#case-copy{user-select:text;-webkit-user-select:text}
+.flow-track{animation:flow-camera 2.45s cubic-bezier(.24,.64,.2,1) both}
+@keyframes flow-camera{0%{transform:translate3d(0,15px,-65px) rotateX(4deg)}55%{transform:translate3d(0,-6px,-18px) rotateX(-1deg)}100%{transform:translate3d(0,0,0) rotateX(0)}}
+@media(prefers-reduced-motion:reduce){.flow-track{animation:none}}

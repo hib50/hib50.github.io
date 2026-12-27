@@ -67,7 +67,7 @@ function renderGallery(){
  const mark=(id,on)=>{gallery.querySelectorAll('[data-project="'+id+'"]').forEach(e=>e.classList.toggle('exhibit-hover',on));$('cursor').classList.toggle('hover',on);};
  const bindHover=b=>{let id=b.dataset.project;b.addEventListener('pointerenter',()=>mark(id,true));b.addEventListener('pointerleave',()=>mark(id,false));b.addEventListener('focus',()=>mark(id,true));b.addEventListener('blur',()=>mark(id,false));};
  exhibitOrder.forEach((id)=>{const p=projects[id],b=elem('button',shortNames[id]);b.type='button';b.dataset.project=id;b.onclick=()=>selectExhibit(id);bindHover(b);list.append(b);});
- layoutPromise=fetch('./assets/live/layout.json?v=live6').then(r=>{if(!r.ok)throw Error('Gallery data unavailable');return r.json();}).then(a=>{
+ layoutPromise=fetch('./assets/live/layout.json?v=live6c').then(r=>{if(!r.ok)throw Error('Gallery data unavailable');return r.json();}).then(a=>{
   galleryLayout=a;markers.replaceChildren();
   // Preload the high-quality tiled WebP, preserving the initial direct image if a part fails.
   if(a.galleryImageParts)Promise.all(a.galleryImageParts.map(p=>fetch('./assets/showcase/'+p).then(r=>{if(!r.ok)throw Error('Image part unavailable');return r.arrayBuffer();}))).then(parts=>{
@@ -89,7 +89,7 @@ function updateGalleryMarkers(){
 }
 function preloadGallery(){
  if(galleryPromise)return galleryPromise;
- galleryPromise=Promise.all([layoutPromise,import('./gallery-view.js?v=live6b').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();window.labUI?.updateHotspots();}))]).then(([layout,v])=>{if(!layout)throw Error('Layout unavailable');if(window.labUI?.entered&&!app.classList.contains('lab-live'))return null;galleryView=v;window.liveLab=v;galleryCanvas.classList.add('active');app.classList.add('lab-live');v.entrance();return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});return galleryPromise;
+ galleryPromise=Promise.all([layoutPromise,import('./gallery-view.js?v=live6c').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();window.labUI?.updateHotspots();}))]).then(([layout,v])=>{if(!layout)throw Error('Layout unavailable');if(window.labUI?.entered&&!app.classList.contains('lab-live'))return null;galleryView=v;window.liveLab=v;galleryCanvas.classList.add('active');app.classList.add('lab-live');v.entrance();return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});return galleryPromise;
 }
 function enterGallery(){
  const token=++selectionToken;selectionActive=false;galleryReady=false;gallery.classList.remove('arrived','selecting','fallback-focus');galleryFallback.style.transform='';galleryFallback.style.transformOrigin='50% 50%';selection.textContent='';returnButton.hidden=true;

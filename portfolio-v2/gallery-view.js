@@ -3,10 +3,10 @@ const B=a=>new THREE.Vector3(a[0],a[2],-a[1]),C=(x,a,b)=>Math.max(a,Math.min(b,x
 export async function createGalleryView(canvas,changed){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
  const dpr=()=>Math.min(devicePixelRatio||1,2.25,Math.sqrt(8200000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
- renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.91;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.83;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a101c);
- const pmrem=new THREE.PMREMGenerator(renderer),env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.08).texture;scene.environmentIntensity=.38;env.dispose();pmrem.dispose();
+ const pmrem=new THREE.PMREMGenerator(renderer),env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.035).texture;scene.environmentIntensity=.38;env.dispose();pmrem.dispose();
  const camera=new THREE.PerspectiveCamera(50,16/9,.055,65);
  const lights=new THREE.Group();scene.add(lights);
  lights.add(new THREE.HemisphereLight(0xaabfff,0x382632,.85));
@@ -20,7 +20,7 @@ export async function createGalleryView(canvas,changed){
  const files=await Promise.all(manifest.parts.map(p=>fetch('./assets/live/'+p).then(r=>{if(!r.ok)throw Error('Lab model part missing');return r.arrayBuffer()})));
  const data=await new Response(new Blob(files).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(data,'',res,rej));
- gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent;o.receiveShadow=!o.material?.transparent;const m=o.material;if(m&&/satin|graphite|trim|laminate|charcoal/i.test(m.name||'')){m.roughness=Math.max(.42,m.roughness||0);m.metalness=Math.min(.28,m.metalness||0);}if(m&&/safety glass/.test(m.name||'')){m.transparent=true;m.opacity=.12;m.depthWrite=false;m.side=THREE.DoubleSide;} }});
+ gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent;o.receiveShadow=!o.material?.transparent;const m=o.material;if(m&&/satin|graphite|trim|laminate|charcoal/i.test(m.name||'')){m.roughness=Math.max(.42,m.roughness||0);m.metalness=Math.min(.28,m.metalness||0);}if(m&&/Black trim|Graphite floor|Dark satin graphite/.test(m.name||'')){m.roughness=Math.max(.73,m.roughness);m.metalness=Math.min(.12,m.metalness);}if(m&&/Ambient (ice blue|ultraviolet|red)/.test(m.name||'')){const c=/red/.test(m.name)?0xff284c:/ultraviolet/.test(m.name)?0x6e59ff:0x387cff;m.emissive.setHex(c);m.emissiveIntensity=1.15;m.color.setHex(c);m.roughness=.6;m.metalness=0;m.toneMapped=false;}if(m&&/safety glass/.test(m.name||'')){m.transparent=true;m.opacity=.12;m.depthWrite=false;m.side=THREE.DoubleSide;} }});
  // Batch immovable architectural meshes by material and attribute layout. This
  // preserves the Blender geometry exactly, while reducing hundreds of draw calls.
  gltf.scene.updateMatrixWorld(true);
@@ -45,6 +45,13 @@ export async function createGalleryView(canvas,changed){
  }
  // Keep the two door groups individually animatable, and don't batch transparency.
  for(const o of staticMeshes)o.removeFromParent();
+ // Finish the rear corridor as a closed physical space for full 360-degree exploration.
+ const hallmat=new THREE.MeshStandardMaterial({color:0x202431,metalness:.12,roughness:.72}),hallTrim=new THREE.MeshStandardMaterial({color:0x10141b,roughness:.77});
+ function hallBox(p,d,mat){const mesh=new THREE.Mesh(new THREE.BoxGeometry(d[0],d[2],d[1]),mat);mesh.position.copy(B(p));mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;}
+ hallBox([0,-5.66,1.9],[12.6,.18,3.8],hallmat);
+ const rearStrip=new THREE.MeshBasicMaterial({color:0x4777ff,toneMapped:false}),rearRed=new THREE.MeshBasicMaterial({color:0xff284c,toneMapped:false});
+ hallBox([0,-5.54,3.44],[12.3,.035,.035],rearStrip);hallBox([0,-5.54,.22],[12.3,.035,.025],rearRed);
+ for(const x of [-4,-2,0,2,4])hallBox([x,-5.54,1.9],[.025,.02,3.45],hallTrim);
  scene.add(gltf.scene);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  const doors=['DoorLeftLive','DoorRightLive'].map(n=>gltf.scene.getObjectByName(n)).filter(Boolean),doorOrigins=doors.map(d=>d.position.clone());
  let active=false,raf=0,current=null,resolveMotion=null,moving=false,inside=false,doorFactor=0,lookRAF=0,parallax=new THREE.Vector2(),lookTarget=new THREE.Vector2();
