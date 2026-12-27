@@ -1,26 +1,29 @@
 import {THREE,GLTFLoader,RoomEnvironment} from './vendor-runtime.js?v=inspection1';
+import {dressLab} from './lab-dressing.js?v=night7';
 const B=a=>new THREE.Vector3(a[0],a[2],-a[1]),C=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=t=>t*t*(3-2*t);
 export async function createGalleryView(canvas,changed){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
- const dpr=()=>Math.min(devicePixelRatio||1,2.25,Math.sqrt(8200000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
- renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.83;
+ const pixelRatio=()=>Math.min(devicePixelRatio||1,1.85,Math.sqrt(4900000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;
+ // One static shadow pass; lower material/light complexity leaves the budget
+ // for a crisp, high-resolution view and responsive camera.
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a101c);
- const pmrem=new THREE.PMREMGenerator(renderer),env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.035).texture;scene.environmentIntensity=.38;env.dispose();pmrem.dispose();
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x070c15);
+ const pmrem=new THREE.PMREMGenerator(renderer),env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;scene.environmentIntensity=.19;env.dispose();pmrem.dispose();
  const camera=new THREE.PerspectiveCamera(50,16/9,.055,65);
- const lights=new THREE.Group();scene.add(lights);
- lights.add(new THREE.HemisphereLight(0xaabfff,0x382632,.85));
- function point(x,y,z,color,intensity,distance){const l=new THREE.PointLight(color,intensity,distance,2);l.position.copy(B([x,y,z]));lights.add(l);}
- for(const x of [-4.4,0,4.4]){point(x,5.5,3.38,0xe0eaff,39,11);point(x,8.45,3.35,0xe1ecff,24,8);}
- for(const x of [-5.4,5.4]){for(const y of [2.5,7.7])point(x,y,3.43,0x426bff,32,9);point(x,5.0,.45,0xff2039,17,8);}
- point(0,1.5,3.38,0x9ab8ff,22,9);point(-2.4,2.6,2.93,0xb9d2ff,14,5);
- point(-2.4,-1,1.55,0xff283b,13,5);point(2.4,-1,1.55,0xff283b,13,5);point(0,-3.4,3.5,0x9eb4ff,17,7);
- const shadow=new THREE.DirectionalLight(0xdbe6ff,.85);shadow.position.copy(B([-.7,4.75,3.45]));shadow.target.position.copy(B([0,7.3,1.3]));shadow.castShadow=true;shadow.shadow.mapSize.set(2048,2048);Object.assign(shadow.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:.1,far:20});shadow.shadow.bias=-.00045;shadow.shadow.normalBias=.027;scene.add(shadow,shadow.target);
+ scene.add(new THREE.HemisphereLight(0xadc8f6,0x2c1719,.70));
+ function point(x,y,z,color,intensity,distance){const l=new THREE.PointLight(color,intensity,distance,2);l.position.copy(B([x,y,z]));scene.add(l);}
+ point(-3.7,6.1,3.26,0xa0c5ff,34,9);
+ point(3.7,6.3,3.24,0xffd3ab,30,9);
+ point(0,9.0,3.5,0x82acff,18,7);
+ point(-1.5,2.7,2.75,0x94baff,12,5);
+ const shadow=new THREE.DirectionalLight(0xdbe9ff,1.07);shadow.position.copy(B([-.45,3.0,3.37]));shadow.target.position.copy(B([0,7.3,1.55]));shadow.castShadow=true;shadow.shadow.mapSize.set(1536,1536);Object.assign(shadow.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:.1,far:20});shadow.shadow.bias=-.00045;shadow.shadow.normalBias=.027;scene.add(shadow,shadow.target);
  const manifest=await fetch('./assets/live/model.json').then(r=>{if(!r.ok)throw Error('Lab model unavailable');return r.json()});
  const files=await Promise.all(manifest.parts.map(p=>fetch('./assets/live/'+p).then(r=>{if(!r.ok)throw Error('Lab model part missing');return r.arrayBuffer()})));
  const data=await new Response(new Blob(files).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(data,'',res,rej));
- gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent;o.receiveShadow=!o.material?.transparent;const m=o.material;if(m&&/satin|graphite|trim|laminate|charcoal/i.test(m.name||'')){m.roughness=Math.max(.42,m.roughness||0);m.metalness=Math.min(.28,m.metalness||0);}if(m&&/Black trim|Graphite floor|Dark satin graphite/.test(m.name||'')){m.roughness=Math.max(.73,m.roughness);m.metalness=Math.min(.12,m.metalness);}if(m&&/Ambient (ice blue|ultraviolet|red)/.test(m.name||'')){const c=/red/.test(m.name)?0xff284c:/ultraviolet/.test(m.name)?0x6e59ff:0x387cff;m.emissive.setHex(c);m.emissiveIntensity=1.15;m.color.setHex(c);m.roughness=.6;m.metalness=0;m.toneMapped=false;}if(m&&/safety glass/.test(m.name||'')){m.transparent=true;m.opacity=.12;m.depthWrite=false;m.side=THREE.DoubleSide;} }});
+ const dressing=dressLab(THREE,gltf.scene,scene);
+ gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent&&!o.material?.isMeshBasicMaterial;o.receiveShadow=!o.material?.transparent&&!o.material?.isMeshBasicMaterial;}});
  // Batch immovable architectural meshes by material and attribute layout. This
  // preserves the Blender geometry exactly, while reducing hundreds of draw calls.
  gltf.scene.updateMatrixWorld(true);
@@ -41,12 +44,12 @@ export async function createGalleryView(canvas,changed){
   for(const n of names){const a=geometries[0].attributes[n],dest=new a.array.constructor(size*a.itemSize);let off=0;for(const g of geometries){const ar=g.attributes[n].array;dest.set(ar,off);off+=ar.length;}merged.setAttribute(n,new THREE.BufferAttribute(dest,a.itemSize,a.normalized));}
   const indices=new Uint32Array(ic);let v=0,k=0;for(const g of geometries){const count=g.index?.count||g.attributes.position.count;for(let i=0;i<count;i++)indices[k++]=v+(g.index?g.index.getX(i):i);v+=g.attributes.position.count;g.dispose();}
   merged.setIndex(new THREE.BufferAttribute(indices,1));merged.computeBoundingSphere();
-  const mesh=new THREE.Mesh(merged,group[0].material);mesh.name='Static material batch';mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);for(const o of group)staticMeshes.push(o);
+  const mesh=new THREE.Mesh(merged,group[0].material);mesh.name='Static material batch';mesh.castShadow=!mesh.material.isMeshBasicMaterial;mesh.receiveShadow=!mesh.material.isMeshBasicMaterial;scene.add(mesh);for(const o of group)staticMeshes.push(o);
  }
  // Keep the two door groups individually animatable, and don't batch transparency.
  for(const o of staticMeshes)o.removeFromParent();
  // Finish the rear corridor as a closed physical space for full 360-degree exploration.
- const hallmat=new THREE.MeshStandardMaterial({color:0x202431,metalness:.12,roughness:.72}),hallTrim=new THREE.MeshStandardMaterial({color:0x10141b,roughness:.77});
+ const hallmat=dressing.walls,hallTrim=dressing.trim;
  function hallBox(p,d,mat){const mesh=new THREE.Mesh(new THREE.BoxGeometry(d[0],d[2],d[1]),mat);mesh.position.copy(B(p));mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;}
  hallBox([0,-5.66,1.9],[12.6,.18,3.8],hallmat);
  const rearStrip=new THREE.MeshBasicMaterial({color:0x4777ff,toneMapped:false}),rearRed=new THREE.MeshBasicMaterial({color:0xff284c,toneMapped:false});
@@ -54,43 +57,84 @@ export async function createGalleryView(canvas,changed){
  for(const x of [-4,-2,0,2,4])hallBox([x,-5.54,1.9],[.025,.02,3.45],hallTrim);
  scene.add(gltf.scene);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  const doors=['DoorLeftLive','DoorRightLive'].map(n=>gltf.scene.getObjectByName(n)).filter(Boolean),doorOrigins=doors.map(d=>d.position.clone());
- let active=false,raf=0,current=null,resolveMotion=null,moving=false,inside=false,doorFactor=0,lookRAF=0,parallax=new THREE.Vector2(),lookTarget=new THREE.Vector2();
+ let active=false,raf=0,current=null,motion=null,inside=false,doorFactor=0;
+ let w=0,h=0,ratio=0,normalRatio=1,qualityMoving=0,lastTime=0,lastMarkers=0,restTimer=0;
+ let yaw=0,pitch=0,targetYaw=0,targetPitch=0,hoverX=0,hoverY=0,parallaxX=0,parallaxY=0,edgeX=0,edgeY=0,dragMode=false,dirty=true;
  const entrancePose={position:[0,-4.53,1.78],target:[0,2.8,1.72],lens:17.2};
- function stop(){cancelAnimationFrame(raf);cancelAnimationFrame(lookRAF);lookRAF=0;moving=false;if(resolveMotion){resolveMotion();resolveMotion=null;}}
- function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setPixelRatio(dpr());renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(active&&current)draw(current);}
+ function invalid(){dirty=true;if(!raf&&active)raf=requestAnimationFrame(tick);}
+ function resize(force=false){const nw=canvas.clientWidth,nh=canvas.clientHeight;if(!nw||!nh)return;normalRatio=pixelRatio();const nr=qualityMoving?Math.min(normalRatio,Math.max(1,Math.sqrt(2600000/(nw*nh)))):normalRatio;
+  if(force||nw!==w||nh!==h||Math.abs(nr-ratio)>.02){w=nw;h=nh;ratio=nr;renderer.setPixelRatio(nr);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;}
+  invalid();
+ }
  function pose(p){return {p:B(p.position),t:B(p.target),lens:p.lens};}
  function angle(v){const d=v.t.clone().sub(v.p).normalize();return {yaw:Math.atan2(d.x,-d.z),pitch:Math.asin(C(d.y,-1,1))};}
  function direction(y,p){return new THREE.Vector3(Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));}
- function draw(v){if(!active)return;current=v;camera.position.copy(v.p);const a=angle(v);camera.lookAt(v.p.clone().add(direction(a.yaw+parallax.x,a.pitch+parallax.y)));camera.setFocalLength(v.lens);camera.updateMatrixWorld();renderer.render(scene,camera);changed();}
+ function matchAngle(y,ref){return ref+Math.atan2(Math.sin(y-ref),Math.cos(y-ref));}
  function door(t){doorFactor=t;doors.forEach((d,i)=>{d.position.copy(doorOrigins[i]);d.position.x+=Math.sign(doorOrigins[i].x)*2.04*t;});}
+ function setPose(v){current=v;const a=angle(v);yaw=targetYaw=matchAngle(a.yaw,yaw);pitch=targetPitch=a.pitch;parallaxX=parallaxY=hoverX=hoverY=edgeX=edgeY=0;dirty=true;}
+ function stop(){if(motion){const m=motion;motion=null;m.resolve(false);}clearTimeout(restTimer);cancelAnimationFrame(raf);raf=0;lastTime=0;}
+ function requestRest(){clearTimeout(restTimer);restTimer=setTimeout(()=>{if(!motion&&!dragMode&&qualityMoving){qualityMoving=0;resize();}},180);}
+ function render(now,force=false){
+  if(!active||!current)return;
+  camera.position.copy(current.p);camera.lookAt(current.p.clone().add(direction(yaw+parallaxX,pitch+parallaxY)));
+  if(Math.abs(camera.getFocalLength()-current.lens)>.001)camera.setFocalLength(current.lens);
+  camera.updateMatrixWorld();renderer.render(scene,camera);dirty=false;
+  // Project markers at most once per alternate frame, and always on the final frame.
+  if(force||now-lastMarkers>=30){changed();lastMarkers=now;}
+ }
+ function tick(now){
+  raf=0;if(!active||!current)return;
+  const dt=lastTime?C((now-lastTime)/1000,.001,.075):1/60;lastTime=now;
+  let moving=false;
+  if(motion){
+   const m=motion,t=C((now-m.start)/m.duration,0,1),s=ease(t);
+   if(m.points.length===2){const a=m.points[0],b=m.points[1];current={p:a.p.clone().lerp(b.p,s),t:a.t.clone().lerp(b.t,s),lens:a.lens+(b.lens-a.lens)*s};}
+   else {const k=s*(m.points.length-1),i=Math.min(m.points.length-2,Math.floor(k)),f=k-i,a=m.points[i],b=m.points[i+1];current={p:m.path.getPoint(s),t:m.targets.getPoint(s),lens:a.lens+(b.lens-a.lens)*f};}
+   const a=angle(current);yaw=targetYaw=matchAngle(a.yaw,yaw);pitch=targetPitch=a.pitch;m.onFrame?.(t);dirty=true;
+   if(t>=1){setPose(m.points.at(-1));motion=null;m.resolve(true);requestRest();}else moving=true;
+  }else{
+   if(!dragMode&&(Math.abs(edgeX)+Math.abs(edgeY)>.01)){targetYaw+=edgeX*dt*.68;targetPitch=C(targetPitch+edgeY*dt*.38,-1.22,1.22);}
+   const k=1-Math.exp(-dt*16),hp=1-Math.exp(-dt*8);
+   const dy=targetYaw-yaw,dp=targetPitch-pitch,dx=hoverX-parallaxX,dh=hoverY-parallaxY;
+   if(Math.abs(dy)+Math.abs(dp)+Math.abs(dx)+Math.abs(dh)>.00055){yaw+=dy*k;pitch+=dp*k;parallaxX+=dx*hp;parallaxY+=dh*hp;dirty=true;moving=true;}
+   else{if(dirty||Math.abs(dy)+Math.abs(dp)+Math.abs(dx)+Math.abs(dh)>.00001){yaw=targetYaw;pitch=targetPitch;parallaxX=hoverX;parallaxY=hoverY;dirty=true;}}
+   if(moving){current={...current,t:current.p.clone().add(direction(yaw,pitch))};}
+  }
+  // Only adapt on a sustained slow camera run. At ordinary full-HD sizes the
+  // buffer stays native; after motion, restore the high-DPI stationary image.
+  if(moving&&dt>.040&&normalRatio>1.08&&!qualityMoving){qualityMoving=1;resize();}
+  if(dirty)render(now,!moving);
+  if(moving||dirty){if(!raf)raf=requestAnimationFrame(tick);}else{lastTime=0;requestRest();}
+ }
  function trip(points,duration,onFrame){
-  stop();active=true;parallax.set(0,0);lookTarget.set(0,0);resize();if(!duration||points.length===1){onFrame?.(1);draw(points.at(-1));return Promise.resolve();}
-  moving=true;
-  return new Promise(resolve=>{resolveMotion=resolve;const start=performance.now();const lengths=[];let length=0;
-   for(let i=0;i<points.length-1;i++){length+=Math.max(.2,points[i].p.distanceTo(points[i+1].p));lengths.push(length);}
-   function tick(now){if(!active){stop();return;}let t=C((now-start)/duration,0,1),s=ease(t)*length,idx=lengths.findIndex(n=>n>=s);if(idx<0)idx=lengths.length-1;const lo=idx?lengths[idx-1]:0,k=C((s-lo)/(lengths[idx]-lo),0,1),a=points[idx],b=points[idx+1];onFrame?.(t);draw({p:a.p.clone().lerp(b.p,k),t:a.t.clone().lerp(b.t,k),lens:a.lens+(b.lens-a.lens)*k});if(t<1)raf=requestAnimationFrame(tick);else{resolveMotion=null;moving=false;resolve();}}
-   raf=requestAnimationFrame(tick);
-  });
+  stop();active=true;dragMode=false;hoverX=hoverY=edgeX=edgeY=parallaxX=parallaxY=0;resize();
+  if(!duration||points.length===1){onFrame?.(1);setPose(points.at(-1));render(performance.now(),true);return Promise.resolve(true);}
+  setPose(points[0]);const path=points.length>2?new THREE.CatmullRomCurve3(points.map(p=>p.p),false,'centripetal'):null;
+  const targets=points.length>2?new THREE.CatmullRomCurve3(points.map(p=>p.t),false,'centripetal'):null;
+  return new Promise(resolve=>{motion={points,start:performance.now(),duration,onFrame,path,targets,resolve};invalid();});
  }
  function entrance(){inside=false;door(0);return trip([pose(entrancePose)],0);}
  async function enter(layout,instant){const end=pose(layout.arrival);
   if(instant){door(1);inside=true;return trip([end],0);}
-  // Open actual glass leaves before travelling through the same portal.
-  let a=pose(entrancePose);await trip([a,a],850,t=>door(ease(t)));
-  await trip([a,pose({position:[0,-.8,1.75],target:[0,6,1.68],lens:15}),end],2250);
-  inside=true;
+  const a=pose(entrancePose);await trip([a,a],900,t=>door(ease(t)));
+  // The actual camera passes through the glass doorway, with a subtle reveal of
+  // the introduction workstation before settling on the engineering lab.
+  await trip([a,pose({position:[0,-.75,1.76],target:[-.18,5.1,1.52],lens:15.3}),pose({position:[.03,.24,1.80],target:[-.34,6.4,1.52],lens:14.8}),end],2900);
+  inside=true;return true;
  }
- function overview(layout,instant=false){const end=pose(layout.gallery);return trip([current||pose(layout.arrival),end],instant?0:1550);}
- function approach(d,duration=1150){
+ function overview(layout,instant=false){return trip([current||pose(layout.arrival),pose(layout.gallery)],instant?0:1450);}
+ function approach(d,duration=1300){
   const end=pose(d.camera),start=current||end,x=d.target[0],y=d.target[1],z=d.target[2];
-  const mid=pose({position:[x*.55,Math.min(y-2.15,6.45),Math.min(3.32,z+.89)],target:d.target,lens:20});
+  const mid=pose({position:[x*.55,Math.min(y-2.15,6.45),Math.min(3.22,z+.89)],target:d.target,lens:20});
   return trip([start,mid,end],duration);
  }
- function focus(id,layout,duration=1150){const d=layout.spots?.[id];if(d)return trip([current||pose(layout.arrival),pose(d)],duration);}
- function look(dx,dy){if(!active||!current||moving)return;cancelAnimationFrame(lookRAF);lookRAF=0;parallax.set(0,0);lookTarget.set(0,0);const a=angle(current),yaw=a.yaw-dx*.0052,pitch=C(a.pitch+dy*.0038,-1.28,1.28);draw({...current,t:current.p.clone().add(direction(yaw,pitch))});}
- function hoverLook(x,y){if(!active||!current||moving)return;lookTarget.set(C(x,-1,1)*.073,C(-y,-1,1)*.045);if(lookRAF)return;const tick=()=>{lookRAF=0;if(!active||moving)return;parallax.lerp(lookTarget,.15);draw(current);if(parallax.distanceTo(lookTarget)>.001)lookRAF=requestAnimationFrame(tick);};lookRAF=requestAnimationFrame(tick);}
- function projectWorld(p){if(!active||!current)return null;const w=canvas.clientWidth,h=canvas.clientHeight,pos=new THREE.Vector3(...p),depth=-pos.clone().applyMatrix4(camera.matrixWorldInverse).z;if(depth<.055)return null;let v=pos.project(camera);if(v.z>1||v.z<-1)return null;return{x:(v.x*.5+.5)*w,y:(-v.y*.5+.5)*h,depth};}
- function project(p){let q=projectWorld(B(p).toArray());return q?[q.x,q.y]:null;}
+ function focus(id,layout,duration=1250){const d=layout.spots?.[id];if(d)return trip([current||pose(layout.arrival),pose(d)],duration);}
+ function look(dx,dy){if(!active||!current||motion)return;dragMode=true;hoverX=hoverY=edgeX=edgeY=0;targetYaw-=C(dx,-180,180)*.0037;targetPitch=C(targetPitch+C(dy,-100,100)*.0029,-1.23,1.23);invalid();}
+ function hoverLook(x,y,allowEdge=true){if(!active||!current||motion||dragMode)return;hoverX=C(x,-1,1)*.050;hoverY=C(-y,-1,1)*.035;edgeX=allowEdge?Math.sign(x)*Math.max(0,(Math.abs(x)-.89)/.11):0;edgeY=allowEdge?-Math.sign(y)*Math.max(0,(Math.abs(y)-.92)/.08):0;invalid();}
+ function finish(){dragMode=false;edgeX=edgeY=0;invalid();requestRest();}
+ const projected=new THREE.Vector3(),viewPos=new THREE.Vector3();
+ function projectWorld(p){if(!active||!current)return null;projected.set(...p);const depth=-viewPos.copy(projected).applyMatrix4(camera.matrixWorldInverse).z;if(depth<.055)return null;projected.project(camera);if(projected.z>1||projected.z<-1)return null;return{x:(projected.x*.5+.5)*w,y:(-projected.y*.5+.5)*h,depth};}
+ function project(p){let q=projectWorld([p[0],p[2],-p[1]]);return q?[q.x,q.y]:null;}
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();active=false;stop();canvas.classList.remove('active');document.getElementById('app').classList.remove('lab-live');changed();});
- return{entrance,enter,overview,approach,focus,project,projectWorld,resize,look,hoverLook,finish(){},get inside(){return inside;},get active(){return active;},get moving(){return moving;},pause(){active=false;stop();}};
+ return{entrance,enter,overview,approach,focus,project,projectWorld,resize,look,hoverLook,finish,get inside(){return inside;},get active(){return active;},get moving(){return !!motion;},pause(){active=false;stop();},stats(){return{drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,width:canvas.width,height:canvas.height}}};
 }
