@@ -3,22 +3,22 @@ const B=a=>new THREE.Vector3(a[0],a[2],-a[1]),C=(x,a,b)=>Math.max(a,Math.min(b,x
 export async function createGalleryView(canvas,changed){
  // Independent physical scene exported from the exact Blender exhibit layout.
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.10;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x101318);
- const pmrem=new THREE.PMREMGenerator(renderer),env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.08).texture;scene.environmentIntensity=.58;env.dispose();pmrem.dispose();
+ const pmrem=new THREE.PMREMGenerator(renderer),env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.08).texture;scene.environmentIntensity=.39;env.dispose();pmrem.dispose();
  const camera=new THREE.PerspectiveCamera(50,16/9,.07,60);
  const lights=new THREE.Group();scene.add(lights);
- lights.add(new THREE.HemisphereLight(0xdde8ff,0x36313d,1.12));
+ lights.add(new THREE.HemisphereLight(0xdde8ff,0x36313d,.82));
  function point(x,y,z,color,intensity,distance){const l=new THREE.PointLight(color,intensity,distance,2);l.position.copy(B([x,y,z]));lights.add(l);}
- for(const x of [-4.4,0,4.4]){point(x,5.5,3.38,0xe5efff,59,11);point(x,8.45,3.35,0xe5efff,30,8);}
- point(-5.0,5.3,3.2,0xff243e,15,8);point(5.0,5.3,3.2,0xff243e,15,8);point(0,1.4,3.33,0xe4ebff,31,9);
- const shadow=new THREE.DirectionalLight(0xdbe6ff,1.25);shadow.position.copy(B([-.7,4.75,3.45]));shadow.target.position.copy(B([0,7.3,1.3]));shadow.castShadow=true;shadow.shadow.mapSize.set(1536,1536);Object.assign(shadow.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:.1,far:20});shadow.shadow.bias=-.00045;shadow.shadow.normalBias=.027;scene.add(shadow,shadow.target);
+ for(const x of [-4.4,0,4.4]){point(x,5.5,3.38,0xe5efff,38,11);point(x,8.45,3.35,0xe5efff,21,8);}
+ point(-5.0,5.3,3.2,0xff1732,26,8);point(5.0,5.3,3.2,0xff1732,26,8);point(0,1.4,3.33,0xe4ebff,21,9);
+ const shadow=new THREE.DirectionalLight(0xdbe6ff,.85);shadow.position.copy(B([-.7,4.75,3.45]));shadow.target.position.copy(B([0,7.3,1.3]));shadow.castShadow=true;shadow.shadow.mapSize.set(1536,1536);Object.assign(shadow.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:.1,far:20});shadow.shadow.bias=-.00045;shadow.shadow.normalBias=.027;scene.add(shadow,shadow.target);
  const manifest=await fetch('./assets/showcase/gallery-model.json').then(r=>{if(!r.ok)throw Error('Gallery model unavailable');return r.json()});
  const files=await Promise.all(manifest.parts.map(p=>fetch('./assets/showcase/'+p).then(r=>{if(!r.ok)throw Error('Gallery model part missing');return r.arrayBuffer()})));
  const data=await new Response(new Blob(files).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(data,'',res,rej));
- gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(gltf.scene);
+ gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const m=o.material;if(m&&/satin|graphite|trim|laminate|charcoal/i.test(m.name||'')){m.roughness=Math.max(.55,m.roughness||0);m.metalness=Math.min(.25,m.metalness||0);}}});scene.add(gltf.scene);
  // Only redraw shadows on first frame: all exhibits are static while the camera moves.
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  let active=false,raf=0,current=null,resolveMotion=null;

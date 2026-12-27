@@ -80,7 +80,7 @@ function renderGallery(){
 }
 function updateGalleryMarkers(){
  if(!galleryLayout||gallery.hidden)return;
- const w=galleryScene.clientWidth,h=galleryScene.clientHeight,iw=2240,ih=1260,scale=Math.min(w/iw,h/ih);
+ const w=galleryScene.clientWidth,h=galleryScene.clientHeight,iw=2240,ih=1260,scale=(w/h>=iw/ih?w/iw:Math.min(w/iw,h/ih));
  gallery.querySelectorAll('.gallery-marker').forEach(b=>{
   const data=galleryLayout.exhibits[b.dataset.project];
   const q=galleryView&&galleryCanvas.classList.contains('active')?galleryView.project(data.target):[(w-iw*scale)/2+data.uv[0]*iw*scale,(h-ih*scale)/2+data.uv[1]*ih*scale];
@@ -89,7 +89,7 @@ function updateGalleryMarkers(){
 }
 function preloadGallery(){
  if(galleryPromise||reduced)return;
- galleryPromise=import('./gallery-view.js?v=showcase2').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();})).then(v=>{galleryView=v;return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});
+ galleryPromise=import('./gallery-view.js?v=showcase3').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();})).then(v=>{galleryView=v;return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});
 }
 function enterGallery(){
  const token=++selectionToken;selectionActive=false;galleryReady=false;gallery.classList.remove('arrived','selecting','fallback-focus');galleryFallback.style.transform='';galleryFallback.style.transformOrigin='50% 50%';selection.textContent='';galleryCanvas.classList.remove('active');returnButton.hidden=true;
@@ -117,7 +117,7 @@ async function selectExhibit(id){
  if(galleryView&&galleryCanvas.classList.contains('active')&&d){
   await galleryView.approach(d,duration);
  }else{
-  const [x,y]=d?.uv||[.5,.5],w=galleryScene.clientWidth,h=galleryScene.clientHeight,s=Math.min(w/2240,h/1260),px=(w-2240*s)/2+x*2240*s,py=(h-1260*s)/2+y*1260*s;
+  const [x,y]=d?.uv||[.5,.5],w=galleryScene.clientWidth,h=galleryScene.clientHeight,s=(w/h>=2240/1260?w/2240:Math.min(w/2240,h/1260)),px=(w-2240*s)/2+x*2240*s,py=(h-1260*s)/2+y*1260*s;
   galleryFallback.style.transformOrigin=px+'px '+py+'px';galleryFallback.style.transform='translate('+(w*.5-px)+'px,'+(h*.49-py)+'px) scale(2.65)';gallery.classList.add('fallback-focus');
   await new Promise(r=>setTimeout(r,duration));
  }
