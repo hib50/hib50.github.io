@@ -89,7 +89,7 @@ function updateGalleryMarkers(){
 }
 function preloadGallery(){
  if(galleryPromise)return galleryPromise;
- galleryPromise=Promise.all([layoutPromise,import('./gallery-view.js?v=live6c').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();window.labUI?.updateHotspots();}))]).then(([layout,v])=>{if(!layout)throw Error('Layout unavailable');if(window.labUI?.entered&&!app.classList.contains('lab-live'))return null;galleryView=v;window.liveLab=v;galleryCanvas.classList.add('active');app.classList.add('lab-live');v.entrance();return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});return galleryPromise;
+ galleryPromise=Promise.all([layoutPromise,import('./gallery-view.js?v=live6d').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();window.labUI?.updateHotspots();}))]).then(([layout,v])=>{if(!layout)throw Error('Layout unavailable');if(window.labUI?.entered&&!app.classList.contains('lab-live'))return null;galleryView=v;window.liveLab=v;galleryCanvas.classList.add('active');app.classList.add('lab-live');v.entrance();return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});return galleryPromise;
 }
 function enterGallery(){
  const token=++selectionToken;selectionActive=false;galleryReady=false;gallery.classList.remove('arrived','selecting','fallback-focus');galleryFallback.style.transform='';galleryFallback.style.transformOrigin='50% 50%';selection.textContent='';returnButton.hidden=true;

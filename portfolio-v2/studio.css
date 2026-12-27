@@ -196,3 +196,5 @@
 .flow-track{animation:flow-camera 2.45s cubic-bezier(.24,.64,.2,1) both}
 @keyframes flow-camera{0%{transform:translate3d(0,15px,-65px) rotateX(4deg)}55%{transform:translate3d(0,-6px,-18px) rotateX(-1deg)}100%{transform:translate3d(0,0,0) rotateX(0)}}
 @media(prefers-reduced-motion:reduce){.flow-track{animation:none}}
+#app.lab-live .entry-title{position:relative;text-shadow:0 2px 9px #000,0 0 14px #000}
+#app.lab-live .entry-title p{font-weight:500;color:#fff}

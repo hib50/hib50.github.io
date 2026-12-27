@@ -55,7 +55,7 @@ export async function createGalleryView(canvas,changed){
  scene.add(gltf.scene);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  const doors=['DoorLeftLive','DoorRightLive'].map(n=>gltf.scene.getObjectByName(n)).filter(Boolean),doorOrigins=doors.map(d=>d.position.clone());
  let active=false,raf=0,current=null,resolveMotion=null,moving=false,inside=false,doorFactor=0,lookRAF=0,parallax=new THREE.Vector2(),lookTarget=new THREE.Vector2();
- const entrancePose={position:[0,-4.16,1.72],target:[0,2.8,1.67],lens:18};
+ const entrancePose={position:[0,-4.53,1.78],target:[0,2.8,1.72],lens:17.2};
  function stop(){cancelAnimationFrame(raf);cancelAnimationFrame(lookRAF);lookRAF=0;moving=false;if(resolveMotion){resolveMotion();resolveMotion=null;}}
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setPixelRatio(dpr());renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(active&&current)draw(current);}
  function pose(p){return {p:B(p.position),t:B(p.target),lens:p.lens};}
