@@ -26,7 +26,7 @@ function prepare(){
   const scratch=document.createElement('canvas');sw=scratch.width=img.naturalWidth;sh=scratch.height=img.naturalHeight;
   const r=scratch.getContext('2d',{willReadFrequently:true});r.drawImage(img,0,0);source=new Uint32Array(r.getImageData(0,0,sw,sh).data.buffer);gpu=initGPU(img);URL.revokeObjectURL(img.src);context=canvas.getContext('2d',{alpha:false});resolve();
  }catch(e){reject(e)}};img.onerror=()=>reject(Error('Panoramic image unavailable'));
- window.labAssets().then(m=>Promise.all(m.panoramaParts.map(f=>fetch('./assets/portal/'+f).then(r=>{if(!r.ok)throw Error('Panorama data unavailable');return r.arrayBuffer()})))).then(parts=>img.src=URL.createObjectURL(new Blob(parts,{type:'image/jpeg'}))).catch(reject);
+ window.labAssets().then(m=>Promise.all(m.panoramaParts.map(f=>fetch('./assets/rebuild/'+f).then(r=>{if(!r.ok)throw Error('Panorama data unavailable');return r.arrayBuffer()})))).then(parts=>img.src=URL.createObjectURL(new Blob(parts,{type:'image/jpeg'}))).catch(reject);
  });loading=loading.catch(e=>{loading=null;source=null;throw e});return loading;
 }
 function draw(){
@@ -58,7 +58,7 @@ function motion(y,p,z,duration=900){
  focusFrame=requestAnimationFrame(step);
 }
 window.labPanorama={prepare,async activate(){await prepare();active=true;yaw=0;pitch=0;zoom=1;fast=false;viewport.classList.add('pano-ready');draw();},deactivate(){active=false;cancelAnimationFrame(focusFrame);viewport.classList.remove('pano-ready','pano-gpu');},get active(){return active},get view(){return {yaw,pitch,zoom,accelerated:!!gpu}},project,
- look(dx,dy){if(!active)return;cancelAnimationFrame(focusFrame);fast=true;yaw=(yaw-dx*.004)%TAU;pitch=clamp(pitch+dy*.004,-1.23,1.23);schedule();},finish(){if(!active)return;fast=false;schedule();},focus(s){const dx=s.p[0]-base[0],dy=s.p[1]-base[1],f=base[2]-s.p[2];motion(Math.atan2(dx,f),Math.atan2(dy,Math.hypot(dx,f)),s.zoom||1.1,s.duration||900);},unfocus(){motion(yaw,pitch,1);},orient(y,p,z=1,duration=900){motion(y,p,z,duration);},settle(){fast=false;schedule();}
+ look(dx,dy){if(!active)return;cancelAnimationFrame(focusFrame);fast=true;yaw=(yaw-dx*.004)%TAU;pitch=clamp(pitch+dy*.004,-1.23,1.23);schedule();},finish(){if(!active)return;fast=false;schedule();},focus(s){const dx=s.p[0]-base[0],dy=s.p[1]-base[1],f=base[2]-s.p[2];motion(Math.atan2(dx,f),Math.atan2(dy,Math.hypot(dx,f)),s.zoom||1.1,s.duration??900);},unfocus(){motion(yaw,pitch,1);},orient(y,p,z=1,duration=900){motion(y,p,z,duration);},settle(){fast=false;schedule();}
 };
 window.addEventListener('resize',schedule);
 })();
