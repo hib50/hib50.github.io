@@ -4,15 +4,13 @@ const $=id=>document.getElementById(id),app=$('app'),viewport=$('viewport'),hots
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches, wait=ms=>new Promise(r=>setTimeout(r,reduced?0:ms));
 const spots=[
 {id:'about',title:'About me',p:[-1.29,1.395,-3.27],size:[1.20,.66,.12]},
-{id:'hexapod',title:'RGB-D hexapod',p:[-4.62,1.60,-7.46],size:[2.1,.75,1.6]},
+{id:'hexapod',title:'JetHexa robotics research',p:[-4.62,1.60,-7.46],size:[2.1,.75,1.6]},
 {id:'pcb',title:'RP2040 sensor board',p:[-2.25,1.63,-7.10],size:[1.15,.50,1]},
 {id:'rover',title:'Autonomous rover',p:[0,1.78,-7.32],size:[1.55,1.0,1.45]},
 {id:'daylight',title:'Daylight harvesting',p:[2.30,1.63,-7.10],size:[1.34,.72,.65]},
-{id:'hand',title:'Robotic hand',p:[4.61,1.83,-7.46],size:[.85,1.25,.80]},
-{id:'vision',title:'Gesture-controlled platform',p:[-.98,2.30,-9.35],size:[.83,.80,.80]},
-{id:'printers',title:'Fabrication',p:[-3.46,2.43,-9.26],size:[1.9,1.3,1.15]},
-{id:'occupancy',title:'Occupancy sensing',p:[3.05,2.38,-9.30],size:[1.1,.80,.70]},
-{id:'awards',title:'Achievements & certifications',p:[5.84,2.15,-5.78],size:[.12,1.15,3.7]},
+{id:'vision',title:'Gesture control',p:[-.98,2.30,-9.35],size:[.83,.80,.80]},
+{id:'occupancy',title:'Occupancy lighting',p:[4.61,1.63,-7.46],size:[1.1,.80,.70]},
+{id:'awards',title:'Achievements and certifications',p:[5.84,2.15,-5.78],size:[.12,1.15,3.7]},
 {id:'leadership',title:'Leadership',p:[-5.84,2.15,-5.78],size:[.12,1.15,3.7]},
 {id:'connect',title:'Connect',p:[-5.84,2.15,-8.3],size:[.12,.81,1.3]}
 ];

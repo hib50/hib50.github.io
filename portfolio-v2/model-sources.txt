@@ -1,0 +1,9 @@
+After Hours, portfolio model sources
+
+The JetHexa exhibit is an original visual reconstruction using the dimensions and joint layout described by Hiwonder's ROS robot description. It is not a manufacturer CAD mesh and does not represent completed grasping or validated four leg walking.
+Source: https://github.com/Hiwonder/JetHexa/tree/jetson_nano/jethexa_description
+
+The ELEGOO Smart Robot Car Kit V4 exhibit is an original visual reconstruction refined using the published chassis dimensions and the project report. The official archive includes Bottom Plate and Top Plate STL files. No manufacturer mesh files are redistributed.
+Source: https://github.com/elegooofficial/ELEGOO-Smart-Robot-Car-Kit-V4.0
+
+Project photographs and technical results come from the portfolio owner's existing project materials. Lighting results are anonymous rounded model estimates. All other conceptual plots are labelled as illustrations.

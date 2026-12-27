@@ -3,18 +3,12 @@
 (()=>{
 'use strict';
 const plans={
- daylight:[
- ['exhibit','hero','amber'],['evidence','reverse','blue'],['tunnel','wide','amber'],['circuit','inspect','blue'],['daycurve','field','amber'],['feedback','reverse','red'],['logging','wide','blue'],['energy','results','amber']
- ],
- rover:[
- ['assembly','hero','amber'],['explode','wide','blue'],['drive','inspect','amber'],['sensors','reverse','blue'],['heading','field','red'],['maze','wide','blue'],['runs','results','amber'],['evidence','reverse','red']
- ],
- pcb:[['board','hero','green'],['schematic','reverse','blue'],['stack','wide','green']],
- hexapod:[['pointcloud','hero','green']],
- hand:[['exhibit','hero','blue'],['kinematics','wide','blue']],
- vision:[['gesture','hero','blue'],['serial','reverse','amber']],
- occupancy:[['coverage','hero','amber'],['energy','results','amber']],
- printers:[['fabrication','hero','amber'],['tolerance','wide','blue']]
+ daylight:[['photo','hero','amber'],['photo','reverse','blue'],['tunnel','wide','amber'],['circuit','wide','blue'],['daycurve','field','amber'],['logging','reverse','blue'],['daylightResult','results','amber'],['photo','reverse','red']],
+ rover:[['assembly','hero','amber'],['explode','wide','blue'],['drive','inspect','amber'],['photo','reverse','blue'],['heading','field','red'],['maze','wide','blue'],['runs','results','amber'],['reading','reading','blue']],
+ hexapod:[['hex','hero','green'],['pointcloud','wide','green'],['hex','inspect','blue'],['photo','reverse','green'],['reading','reading','blue']],
+ pcb:[['photo','hero','green'],['photo','reverse','blue'],['photo','field','green']],
+ vision:[['gesture','hero','blue'],['serial','reverse','amber'],['reading','reading','blue']],
+ occupancy:[['coverage','hero','amber'],['occupancyTest','wide','blue'],['occupancyResult','results','amber']]
 };
 const colors={amber:'#efb269',blue:'#83b9ff',red:'#ff7889',green:'#86d5ad'};
 const $=(tag,cls,t)=>{let e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;return e;};
@@ -22,7 +16,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const ease=t=>t*t*(3-2*t);
 function design(id,i){const a=plans[id]?.[i]||['flow','inspect','blue'];return{kind:a[0],layout:a[1],accent:colors[a[2]],tone:a[2],key:id+'-'+i};}
 function graphic(container,kind,chapter,project,reduce){
  const wrapper=$('div','technical-visual');const cv=$('canvas','technical-canvas');cv.width=1440;cv.height=900;wrapper.append(cv);container.append(wrapper);
- const captions={tunnel:'Conceptual optical isolation · not a dimensioned drawing',circuit:'Signal architecture · functional schematic',daycurve:'Conceptual response curves · not experimental measurements',feedback:'Digital measurement → analog dimming · control concept',logging:'Data acquisition and analysis · no private logs shown',energy:'Qualitative comparison · no fabricated measurements',maze:'Illustrative route selection · not a tested maze map',pointcloud:'Illustrative RGB-D reconstruction · not a captured map',stack:'Functional PCB integration · not a manufactured layer stack',kinematics:'Conceptual grasp mechanism · not a validated motion sequence',gesture:'Perception-to-motion pipeline · representative illustration',serial:'Command transfer · representative timing sequence',coverage:'Illustrative sensor coverage · not measured detection range',fabrication:'FDM process illustration',tolerance:'Fit and tolerance · conceptual model'};
+ const captions={tunnel:'Illustration of the two isolated measurement zones',circuit:'Functional signal paths for the test rig',daycurve:'Illustrative daylight response, not measured data',logging:'Data acquisition and analysis workflow',daylightResult:'Rounded modeled savings range, not field measured savings',occupancyResult:'Qualitative summary of modeled energy reductions',maze:'Illustration of one local route decision, not a recorded maze',pointcloud:'Illustrative RGBD spatial reconstruction, not a captured map',gesture:'Perception and motion workflow',serial:'Serial command flow, illustrative waveform',coverage:'Illustrative sensor coverage, not measured detection range',occupancyTest:'Illustrative test sequence, not recorded times'};
  cv.setAttribute('role','img');cv.setAttribute('aria-label',captions[kind]||chapter.title);
  const cap=$('p','technical-caption',captions[kind]||'Functional engineering illustration');wrapper.append(cap);
  const ctx=cv.getContext('2d');const W=960,H=600,A=design(project,window.studio?.chapterIndex||0).accent;
@@ -69,19 +63,24 @@ function graphic(container,kind,chapter,project,reduce){
   text('Optical barrier',476,160,19,white,600,'center',c);line(476,178,423,225,muted,1.5,c);
  },
  circuit(t){
-  const nodes=chapter.diagram||[];const xy=[[48,160],[282,160],[516,160],[750,160]];
-  for(let i=0;i<nodes.length;i++){const [x,y]=xy[i],a=stage(t,i);prism(x+14,y+158,128,68,25,a,'#23544c');
-   for(let j=0;j<5;j++){line(x+37+j*19,y+180,x+37+j*19,y+207,'#c6a65c',2,a);}
-   box(x+47,y+147,68,50,'#142b39',acc,4,a);text(i===0?'2×':i===1?'MCU':i===2?'DAC':'LED',x+80,y+172,18,white,700,'center',a);
-   node(x,y,204,80,nodes[i][0],nodes[i][1],a,i===1);
-   if(i<3)arrow(x+204,200,x+230,200,stage(t,i+1));
-  }
-  line(76,488,892,488,muted,1,.55);text('Optical input',80,515,18,muted);text('Analog fixture output',884,515,18,muted,500,'right');
+  const a=stage(t,0),b=stage(t,1),c=stage(t,2),d=stage(t,3);
+  text('Simulate daylight',55,88,24,acc,700,'left',a);
+  const top=[['ESP32','Programmed profile',50],['MCP4725','DAC',285],['Amplifier','0 to 10 V',520],['Source panel','Simulated daylight',755]];
+  top.forEach(([name,desc,x],i)=>{node(x,123,157,90,name,desc,stage(t,i,4),i===0);if(i<3)arrow(x+157,169,x+230,169,stage(t,i+1,4));});
+  arrow(835,214,835,298,b);text('Light exposure',810,252,16,acc,500,'right',b);
+  node(752,303,166,90,'Test fixture','Internal light response',c);
+  text('Measure the response',55,270,24,white,700,'left',c);
+  node(50,303,182,90,'VEML7700','Source and work plane',c);node(285,303,180,90,'Voltage divider','Fixture control signal',c);
+  node(520,303,170,90,'ESP32','ADC and I2C',d,true);
+  path([[835,393],[835,438],[374,438],[374,395]],acc,2.5,d,d);arrow(465,348,520,348,d);
+  path([[141,395],[141,473],[605,473],[605,395]],'#83b9ff',2.5,d,d);arrow(605,408,605,395,d);
+  text('UART to computer, timestamped CSV',605,528,22,white,600,'center',d);
+  arrow(605,478,605,502,d);
  },
  daycurve(t){
   const a=stage(t,0,2),b=stage(t,1,2);
   line(118,460,865,460,muted,2,a);line(118,122,118,460,muted,2,a);
-  text('Relative output',120,91,20,white,600,'left',a);text('Changing daylight exposure →',490,507,19,muted,500,'center',a);
+  text('Relative output',120,91,20,white,600,'left',a);text('Changing daylight exposure',490,507,19,muted,500,'center',a);
   for(let i=1;i<4;i++)line(118,460-i*78,865,460-i*78,'#29415b',1,a);
   const p=[],q=[];for(let i=0;i<=100;i++){const x=118+i*7.47,k=Math.sin(i/100*Math.PI)**1.7;p.push([x,420-249*k]);q.push([x,168+249*k]);}
   path(p,'#f3ba6f',4,1,a);path(q,'#85b9ff',4,1,b);
@@ -96,14 +95,37 @@ function graphic(container,kind,chapter,project,reduce){
   box(368,231,224,111,'#0d1725','#5b7b93',8,stage(t,1));text('0–10 V',480,269,45,acc,700,'center',stage(t,2));text('Analog dimming interface',480,312,17,muted,500,'center',stage(t,3));
  },
  logging(t){
-  const ns=chapter.diagram||[];const a=stage(t,0,3),b=stage(t,1,3),c=stage(t,2,3);
-  prism(56,234,215,80,110,a);text(ns[0][0],70,284,22,white,600,'left',a);text(ns[0][1],70,313,15,muted,500,'left',a);
-  arrow(300,270,351,270,b);box(354,115,259,319,'#122334','#6886a0',6,b);
-  text('CSV records',378,150,24,white,600,'left',b);
-  const rows=['Timestamp','Daylight channel','Fixture channel','Dimming command'];
-  rows.forEach((r,i)=>{line(376,198+i*49,590,198+i*49,'#57718a',1,b);text(r,380,222+i*49,16,white,500,'left',stage(t,1+i*.22,3));});
-  arrow(616,270,675,270,c);prism(686,236,190,72,100,c,'#284961');text('Analysis',704,277,24,white,600,'left',c);text('MATLAB / Python',704,308,15,muted,500,'left',c);
-  text('Repeatable profiles → synchronized records → comparison',480,493,21,acc,600,'center',c);
+  const a=stage(t,0,3),b=stage(t,1,3),c=stage(t,2,3);
+  node(48,183,240,128,'ESP32','UART data capture',a,true);arrow(290,247,345,247,b);
+  box(350,112,263,306,'#122334','#6886a0',6,b);text('CSV records',372,149,24,white,600,'left',b);
+  ['Timestamp','Source illuminance','Work plane illuminance','Fixture control voltage'].forEach((r,i)=>{line(369,192+i*48,603,192+i*48,'#57718a',1,b);text(r,373,218+i*48,16,white,500,'left',stage(t,1+i*.22,3));});
+  arrow(615,247,675,247,c);node(680,183,230,128,'MATLAB','Energy integration',c,true);
+  text('Compare integrated energy to fixed output reference',480,493,22,acc,600,'center',c);
+ },
+ daylightResult(t){
+  const a=stage(t,0,3),b=stage(t,1,3),c=stage(t,2,3);
+  text('Projected annual energy reduction',470,110,29,white,700,'center',a);
+  const x=125,y=280,w=710;line(x,y,x+w,y,'#4e6784',4,a);
+  [0,10,20,30,40].forEach((n,i)=>{const xx=x+w*i/4;line(xx,y-10,xx,y+10,'#6c8297',2,a);text(n+'%',xx,y+32,17,muted,500,'center',a);});
+  const l=x+w*22/40,r=x+w*30/40;line(l,y,r,y,acc,18,b);dot(l,y,10,white,b);dot(r,y,10,white,b);
+  text('22 to 30 percent',480,184,52,acc,700,'center',b);
+  text('Rounded range across tested daytime profiles',480,366,22,white,500,'center',c);
+  text('Compared with an assumed fixed output reference',480,414,18,muted,500,'center',c);
+  text('Lab based projection, not a building energy measurement',480,500,18,muted,500,'center',c);
+ },
+ occupancyResult(t){
+  const a=stage(t,0,2),b=stage(t,1,2);
+  text('Modeled lighting energy',480,105,28,white,700,'center',a);
+  text('Fixed output reference',112,181,22,white,600,'left',a);box(112,215,730,54,'#7b8ea3',null,8,a);
+  text('Occupancy responsive operation',112,329,22,white,600,'left',b);box(112,365,730,54,'#263345',null,8,b);box(112,365,365,54,acc,null,8,b);
+  text('About half or less of baseline demand',480,483,22,acc,600,'center',b);
+  text('Approximate, depends on occupancy profile',480,535,17,muted,500,'center',b);
+ },
+ occupancyTest(t){
+  const a=stage(t,0),b=stage(t,1),c=stage(t,2),d=stage(t,3);
+  [['Motion','Controlled stimulus'],['Detect','PIR or microwave'],['Respond','Fixture output changes'],['Record','Detection and dimming']].forEach(([x,y],i)=>{const p=54+i*225;node(p,156,177,100,x,y,stage(t,i),i===1);if(i<3)arrow(p+178,206,p+225,206,stage(t,i+1));});
+  line(91,365,860,365,'#65849f',2,a);path([[100,398],[260,398],[260,326],[555,326],[555,398],[840,398]],acc,4,b,t);
+  text('Illustrative occupancy event',480,445,23,white,600,'center',c);text('Check detections, false activations and output response',480,505,20,muted,500,'center',d);
  },
  energy(t){
   const a=stage(t,0,2),b=stage(t,1,2),l=chapter.diagram||[];
@@ -117,12 +139,13 @@ function graphic(container,kind,chapter,project,reduce){
  },
  maze(t){
   const a=stage(t,0),b=stage(t,1),c=stage(t,2),d=stage(t,3);
-  const walls=[[100,116,860,116],[100,116,100,490],[100,490,860,490],[860,116,860,490],[260,116,260,338],[420,268,420,490],[580,116,580,338],[740,268,740,490]];
-  walls.forEach(s=>line(...s,'#405a72',18,a));
-  const p=[[180,455],[180,405],[340,405],[340,190],[500,190],[500,405],[660,405],[660,190],[810,190]];
-  path(p,acc,6,.95,t);const k=clamp(t*(p.length-1),0,p.length-1),i=Math.min(p.length-2,Math.floor(k)),f=k-i,x=p[i][0]+(p[i+1][0]-p[i][0])*f,y=p[i][1]+(p[i+1][1]-p[i][1])*f;
-  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(p[i+1][1]-p[i][1],p[i+1][0]-p[i][0]));box(-18,-13,36,26,'#2e5268','#d4e2ec',4,1);box(-13,-18,27,5,'#121c29',null,2);box(-13,13,27,5,'#121c29',null,2);ctx.restore();
-  text('Scan routes',130,540,19,white,600,'left',b);text('Select open path',480,540,19,acc,600,'center',c);text('Yaw feedback',830,540,19,white,600,'right',d);
+  const walls=[[110,115,850,115],[110,115,110,460],[850,115,850,460],[110,460,350,460],[610,460,850,460],[350,255,350,460],[610,255,610,460]];
+  walls.forEach(s=>line(...s,'#435a6e',16,a));const x=480,y=245;
+  box(x-25,y-39,50,79,'#264f67','#c4d7e8',6,a);box(x-33,y-30,8,60,'#101820',null,2,a);box(x+25,y-30,8,60,'#101820',null,2,a);dot(x,y-43,7,acc,a);
+  const p=[[x,y-43,130,y-43],[x,y-43,x,135],[x,y-43,830,y-43]];
+  p.forEach((q,i)=>{line(...q,i===2?acc:'#7a9ab5',3,stage(t,i+1));dot(q[2],q[3],5,i===2?acc:'#7a9ab5',stage(t,i+1));});
+  text('Left',180,304,19,white,600,'center',b);text('Forward',480,180,19,white,600,'center',c);text('Right',775,304,19,acc,700,'center',d);
+  arrow(521,245,785,245,d);text('Choose the longest valid measured direction',480,525,23,acc,600,'center',d);
  },
  pointcloud(t){
   // Deterministic illustrative point cloud, not fake experimental SLAM data.
@@ -130,9 +153,9 @@ function graphic(container,kind,chapter,project,reduce){
   for(let i=0;i<132;i++){let x=(i%12-5.5)*13,z=Math.floor(i/12)*12;dot(...iso(x,0,z),2.1,'#5e91ac',a*.8);}
   for(let i=0;i<145;i++){let row=Math.floor(i/13),x=(i%13-6)*13;dot(...iso(x,row*10,125),2.5,i%3===0?'#7bd6b1':'#4d86a8',b*.84);}
   for(let i=0;i<90;i++){let y=Math.floor(i/10)*12,z=(i%10)*13;dot(...iso(-78,y,z),2.5,'#76a3e6',c*.75);}
-  prism(162,408,110,65,39,.95,'#28544a');text('RGB-D',218,443,20,white,600,'center',a);
+  prism(162,408,110,65,39,.95,'#28544a');text('RGBD',218,443,20,white,600,'center',a);
   poly([[276,413],[558,284],[730,370]],'#285948','#83d9a8',b*.18);path([[272,411],[440,365],[510,343],[662,382]],acc,3,c,t);
-  text('Depth + color',93,115,23,white,600,'left',a);text('ROS point cloud',93,158,18,muted,500,'left',b);text('RGB-D SLAM',842,100,24,acc,600,'right',c);text('Illustrative spatial reconstruction',480,546,20,muted,500,'center',c);
+  text('Depth and color',93,115,23,white,600,'left',a);text('ROS point cloud',93,158,18,muted,500,'left',b);text('RGBD SLAM',842,100,24,acc,600,'right',c);text('Illustrative spatial reconstruction',480,546,20,muted,500,'center',c);
  },
  stack(t){
   const layers=[['USB-C / power','#234b60'],['RP2040 + flash','#285d49'],['Inertial & environmental sensors','#293f52']];
@@ -156,21 +179,21 @@ function graphic(container,kind,chapter,project,reduce){
   box(60,102,340,345,'#101c29','#607f9b',12,a);text('Camera frame',80,130,20,white,600,'left',a);
   const palm=[230,345],fingers=[[122,265],[164,180],[205,156],[245,170],[289,218]];
   fingers.forEach((f,i)=>{const q=[palm[0]+(f[0]-palm[0])*.60,palm[1]+(f[1]-palm[1])*.60];path([palm,q,f],'#86d5ad',4,b);dot(...q,7,acc,b);dot(...f,7,acc,b);});dot(...palm,9,acc,b);
-  arrow(405,271,500,271,c);node(505,135,350,88,'Raspberry Pi','MediaPipe + OpenCV',c,true);arrow(680,228,680,283,d);node(505,285,350,88,'Arduino','Pan-and-tilt motion',d);
+  arrow(405,271,500,271,c);node(505,135,350,88,'Raspberry Pi','MediaPipe and OpenCV',c,true);arrow(680,228,680,283,d);node(505,285,350,88,'Arduino','Pan and tilt motion',d);
   text('Landmarks become actuator commands',480,505,22,acc,600,'center',d);
  },
  serial(t){
   const a=stage(t,0,3),b=stage(t,1,3),c=stage(t,2,3);node(85,122,270,91,'Perception','Gesture interpretation',a,true);node(602,122,270,91,'Motion controller','Servo angles',c);
   arrow(355,166,600,166,b);text('115200 baud',480,136,19,acc,700,'center',b);
   box(86,261,786,172,'#0c1927','#43627c',10,b);const bits=[0,1,0,1,1,0,0,1,0,1],p=[];for(let i=0;i<bits.length;i++){let x=112+i*72,y=bits[i]?300:385;p.push([x,y],[x+72,y]);}path(p,acc,3,b,b);
-  text('Serial packets · illustrative waveform',480,487,21,muted,500,'center',b);text('30 Hz target command rate',480,539,21,white,600,'center',c);
+  text('Illustrative serial packets',480,487,21,muted,500,'center',b);text('30 Hz target command rate',480,539,21,white,600,'center',c);
  },
  coverage(t){
   const a=stage(t,0),b=stage(t,1),c=stage(t,2),d=stage(t,3);
   prism(298,133,300,128,60,a,'#385060');box(315,142,272,43,'#d4e3ee','#91badf',4,a);
   const o=[480,201];poly([o,[152,483],[808,483]],'#654c29','#e5ae63',b*.22);poly([o,[267,483],[693,483]],'#245b70','#77b9e7',c*.25);
   for(let i=0;i<4;i++){let h=235+i*55,w=(h-201)*1.16;line(480-w,h,480+w,h,'#86bde3',1,c*.7);}
-  dot(480,202,10,acc,b);text('PIR / microwave',480,105,24,white,600,'center',b);text('Representative stimulus',480,517,23,acc,600,'center',d);
+  dot(480,202,10,acc,b);text('PIR and microwave',480,105,24,white,600,'center',b);text('Representative stimulus',480,517,23,acc,600,'center',d);
   line(142,483,818,483,'#698093',2,d);
  },
  fabrication(t){

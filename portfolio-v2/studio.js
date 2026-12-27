@@ -2,8 +2,8 @@
 const $=id=>document.getElementById(id),app=$('app'),story=$('story'),inner=$('story-inner'),gallery=$('gallery'),caseEl=$('case-study'),copy=$('case-copy'),visual=$('visual-stage'),frame=$('rover-frame'),canvas=$('rover-canvas'),photo=$('case-photo'),diagram=$('case-diagram'),callouts=$('callouts'),caption=$('visual-caption'),hint=$('hint-text'),returnButton=$('return-gallery'),progress=$('tour-progress');
 const content=window.portfolioContent, projects=content.projects, reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const asset=n=>'./assets/rebuild/'+n, clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const stageNames=['About me','Engineering background','Projects','Achievements & certifications','Leadership','Connect'];
-let chapterCleanup=null;
+const stageNames=['About me','Outside the classroom','Projects','Achievements and certifications','Leadership','Connect'];
+let chapterCleanup=null,hexView=null,hexPromise=null;
 let galleryView=null, galleryPromise=null, galleryLayout=null, selectionToken=0, selectionActive=false, galleryReady=false;
 let stage=-1,phase='arrival',introViewed=false,project=null,chapter=0,wheelAt=0,wheelTotal=0,wheelReset=0,storyTimer=0,frameToken=0,modelPromise,model=null,poses=null,anchors=null,roverIndex=0;
 const reveal=(el,delay=0)=>{el.classList.add('reveal-line');el.style.setProperty('--delay',reduced?'0ms':delay+'ms');return el;};
@@ -15,7 +15,7 @@ function orient(y,p,z=1){if(galleryView?.inside)return;window.labPanorama?.orien
 function phaseSet(p){if(p!=='gallery'&&p!=='approach'){selectionToken++;selectionActive=false;$('cursor')?.classList.remove('hover');}phase=p;app.dataset.phase=p;window.labUI?.resetEdge();window.labUI?.updateHotspots();}
 function announce(t){$('live-status').textContent=t;}
 function setProgress(n){progress.classList.toggle('active',n>=0);progress.querySelector('i').style.width=((n+1)/stageNames.length*100)+'%';progress.querySelector('span').textContent=stageNames[n]||'';}
-function clearCase(){chapterCleanup?.();chapterCleanup=null;if(project){frameToken++;model?.pause?.();project=null;}show(caseEl,false);returnButton.hidden=true;callouts.replaceChildren();}
+function clearCase(){chapterCleanup?.();chapterCleanup=null;if(project){frameToken++;model?.pause?.();hexView?.pause();project=null;}show(caseEl,false);returnButton.hidden=true;callouts.replaceChildren();}
 function renderStory(kind,data){
  show(story,false);story.dataset.kind=kind;inner.replaceChildren();inner.classList.add('scroll-copy');
  const head=elem('div',null,'story-head');
@@ -36,11 +36,11 @@ function go(n){
    if(!introViewed){go(0);return;}
    phaseSet('gallery');orient(0,.04,1);show(gallery,true);returnButton.hidden=true;hint.textContent='Select any project · Drag to look around · Scroll to achievements';enterGallery();
  }else if(n===3){
-   phaseSet('story');focus('awards',1.45);renderStory('awards',{title:'Achievements & certifications',body:'Professional development and engineering experience.',list:content.awards});hint.textContent='Scroll to leadership · Drag to look around';
+   phaseSet('story');focus('awards',1.45);renderStory('awards',{title:'Achievements and certifications',body:'Certifications and experience I have gained while studying engineering.',list:content.awards});hint.textContent='Scroll to leadership · Drag to look around';
  }else if(n===4){
    phaseSet('story');focus('leadership',1.30);renderStory('leadership',{title:'Leadership',body:'Making engineering resources, mentorship and student initiatives more accessible at Toronto Metropolitan University.',list:content.leadership});hint.textContent='Scroll to connect · Drag to look around';
  }else{
-   phaseSet('story');focus('connect',1.2);renderStory('contact',{title:'Let’s connect.',sub:'Mechatronics · Robotics · Hardware',body:'I’m interested in opportunities to work on physical systems, automation, mechanical design and embedded product development. Explore my code and engineering work on GitHub.',contact:true});hint.textContent='Scroll up to revisit · Drag to look around';
+   phaseSet('story');focus('connect',1.2);renderStory('contact',{title:'Connect',sub:'Mechatronics, robotics and hardware',body:'I am interested in opportunities in robotics, automation, mechanical design and embedded hardware. You can find more of my work on GitHub.',contact:true});hint.textContent='Scroll up to revisit · Drag to look around';
  }
  announce(stageNames[n]);
 }
@@ -56,11 +56,11 @@ function openSpot(id){
  if(id==='awards'){go(3);return;}
  if(id==='leadership'){go(4);return;}
  if(id==='connect'){go(5);return;}
- if(id==='workshop')id='printers';
+ if(id==='hand')id='hexapod';
  if(projects[id]){if(phase==='gallery')selectExhibit(id);else {go(2);selectExhibit(id);}}
 }
-const exhibitOrder=['hexapod','pcb','rover','daylight','hand','printers','vision','occupancy'];
-const shortNames={hexapod:'RGB-D hexapod',pcb:'RP2040 board',vision:'Gesture control',rover:'Autonomous rover',daylight:'Daylight harvesting',occupancy:'Occupancy sensing',hand:'Robotic hand',printers:'Fabrication'};
+const exhibitOrder=['hexapod','pcb','rover','daylight','occupancy','vision'];
+const shortNames={hexapod:'JetHexa',pcb:'RP2040 board',vision:'Gesture control',rover:'Autonomous rover',daylight:'Daylight harvesting',occupancy:'Occupancy lighting'};
 const galleryScene=$('gallery-stage'),galleryFallback=$('gallery-fallback'),galleryCanvas=$('gallery-canvas'),markers=$('gallery-markers'),selection=$('gallery-selection');
 let galleryFromCase=false,layoutPromise=null;
 function renderGallery(){
@@ -68,13 +68,13 @@ function renderGallery(){
  const mark=(id,on)=>{gallery.querySelectorAll('[data-project="'+id+'"]').forEach(e=>e.classList.toggle('exhibit-hover',on));$('cursor').classList.toggle('hover',on);};
  const bindHover=b=>{let id=b.dataset.project;b.addEventListener('pointerenter',()=>mark(id,true));b.addEventListener('pointerleave',()=>mark(id,false));b.addEventListener('focus',()=>mark(id,true));b.addEventListener('blur',()=>mark(id,false));};
  exhibitOrder.forEach((id)=>{const p=projects[id],b=elem('button',shortNames[id]);b.type='button';b.dataset.project=id;b.onclick=()=>selectExhibit(id);bindHover(b);list.append(b);});
- layoutPromise=fetch('./assets/live/layout.json?v=night7b').then(r=>{if(!r.ok)throw Error('Gallery data unavailable');return r.json();}).then(a=>{
+ layoutPromise=fetch('./assets/live/layout.json?v=afterhours8').then(r=>{if(!r.ok)throw Error('Gallery data unavailable');return r.json();}).then(a=>{
   galleryLayout=a;markers.replaceChildren();
   // Preload the high-quality tiled WebP, preserving the initial direct image if a part fails.
   if(a.galleryImageParts)Promise.all(a.galleryImageParts.map(p=>fetch('./assets/showcase/'+p).then(r=>{if(!r.ok)throw Error('Image part unavailable');return r.arrayBuffer();}))).then(parts=>{
     const u=URL.createObjectURL(new Blob(parts,{type:'image/webp'})),im=new Image();im.onload=()=>{galleryFallback.src=u;};im.onerror=()=>URL.revokeObjectURL(u);im.src=u;
   }).catch(()=>{});
-  for(const [id,p] of Object.entries(a.exhibits)){
+  for(const [id,p] of Object.entries(a.exhibits)){if(!projects[id])continue;
    const b=elem('button',null,'gallery-marker');b.type='button';b.dataset.project=id;b.setAttribute('aria-label','Inspect '+projects[id].name);b.append(elem('i',null,'gallery-pin'),elem('span',shortNames[id]));b.onclick=()=>{if(!window.labUI?.recentDrag)selectExhibit(id);};bindHover(b);markers.append(b);
   }updateGalleryMarkers();return a;
  }).catch(e=>{console.warn(e);return null;});
@@ -90,7 +90,7 @@ function updateGalleryMarkers(){
 }
 function preloadGallery(){
  if(galleryPromise)return galleryPromise;
- galleryPromise=Promise.all([layoutPromise,import('./gallery-view.js?v=night7b').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();window.labUI?.updateHotspots();}))]).then(([layout,v])=>{if(!layout)throw Error('Layout unavailable');if(window.labUI?.entered&&!app.classList.contains('lab-live'))return null;galleryView=v;window.liveLab=v;galleryCanvas.classList.add('active');app.classList.add('lab-live');v.entrance();return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});return galleryPromise;
+ galleryPromise=Promise.all([layoutPromise,import('./gallery-view.js?v=afterhours8').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();window.labUI?.updateHotspots();}))]).then(([layout,v])=>{if(!layout)throw Error('Layout unavailable');if(window.labUI?.entered&&!app.classList.contains('lab-live'))return null;galleryView=v;window.liveLab=v;galleryCanvas.classList.add('active');app.classList.add('lab-live');v.entrance();return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});return galleryPromise;
 }
 function enterGallery(){
  const token=++selectionToken;selectionActive=false;galleryReady=false;gallery.classList.remove('arrived','selecting','fallback-focus');galleryFallback.style.transform='';galleryFallback.style.transformOrigin='50% 50%';selection.textContent='';returnButton.hidden=true;
@@ -135,7 +135,7 @@ function drawFlow(nodes){
 async function prepareRover(){
  if(!poses){try{const r=await fetch(asset('rover-poses.json'));if(r.ok)poses=await r.json();}catch{}}
  if(!modelPromise&&!reduced){
-  modelPromise=import('./rover-view.js?v=reconstructed1').then(m=>m.createRoverView(canvas,asset,()=>{if(project==='rover'&&visual.dataset.mode==='rover')placeCallouts();})).then(m=>{model=m;if(project==='rover'&&visual.dataset.mode==='rover'&&poses){visual.classList.add('webgl');model.show(poses[roverIndex],true);}return m;}).catch(e=>{console.info('Using rendered model inspection.',e);return null});
+  modelPromise=import('./rover-view.js?v=afterhours8').then(m=>m.createRoverView(canvas,asset,()=>{if(project==='rover'&&visual.dataset.mode==='rover')placeCallouts();})).then(m=>{model=m;if(project==='rover'&&visual.dataset.mode==='rover'&&poses){visual.classList.add('webgl');model.show(poses[roverIndex],true);}return m;}).catch(e=>{console.info('Using rendered model inspection.',e);return null});
  }
  return poses;
 }
@@ -154,7 +154,7 @@ function placeCallouts(){
   Object.keys(labels).forEach(k=>{const r=elem('div',null,'callout');r.dataset.key=k;r.append(elem('i',null,'callout-dot'),elem('i',null,'callout-line'),elem('span',labels[k],'callout-text'));callouts.append(r);});
  }
  const sw=1400,sh=1050,sc=Math.min(w/sw,h/sh),iw=sw*sc,ih=sh*sc;
- let i=0;for(const el of callouts.children){
+ const occupied=[];let i=0;for(const el of callouts.children){
   const k=el.dataset.key;let v;
   if(usingModel&&p.anchors[k])v=model.project(p.anchors[k],k);
   else if(p.screenAnchors[k]){let a=p.screenAnchors[k];v=[(w-iw)/2+a[0]*iw,(h-ih)/2+a[1]*ih];}
@@ -163,7 +163,8 @@ function placeCallouts(){
   // Labels move with the projected component and avoid the viewport edges.
   let tx=right?Math.min(w-tw-9,x+Math.min(125,w*.19)):Math.max(7,x-Math.min(160,w*.25)-tw*.45);
   let ty=clamp(y+((i%2)?35:-42),17,h-17);
-  let endX=right?tx:tx+tw,endY=ty,len=Math.hypot(endX-x,endY-y);
+  for(let tries=0;tries<6&&occupied.some(o=>tx<o.x+o.w+8&&tx+tw+8>o.x&&Math.abs(ty-o.y)<27);tries++)ty=clamp(ty+(tries%2===0?32:-64),17,h-17);
+  occupied.push({x:tx,w:tw,y:ty});let endX=right?tx:tx+tw,endY=ty,len=Math.hypot(endX-x,endY-y);
   Object.assign(el.children[0].style,{left:x+'px',top:y+'px'});
   Object.assign(el.children[1].style,{left:x+'px',top:y+'px',width:len+'px',transform:'rotate('+Math.atan2(endY-y,endX-x)+'rad)'});
   Object.assign(t.style,{left:tx+'px',top:ty+'px'});i++;
@@ -188,16 +189,23 @@ function renderChapter(){
  if(ch.facts){const facts=elem('div',null,'case-facts');ch.facts.forEach(([a,b],i)=>{const item=elem('div',null,'case-fact');item.style.setProperty('--fact-delay',(510+i*140)+'ms');item.append(elem('strong',a),elem('span',b));facts.append(item);});copy.append(facts);}
  const bc=caseEl.querySelector('.case-breadcrumb');bc.textContent='Projects / ';bc.append(elem('span',p.name));caseEl.querySelector('.case-track i').style.width=((chapter+1)/p.chapters.length*100)+'%';
  const ix=$('case-index');ix.replaceChildren(elem('span',String(chapter+1).padStart(2,'0')),document.createTextNode(' / '+String(p.chapters.length).padStart(2,'0')));
- frameToken++;callouts.replaceChildren();photo.removeAttribute('src');diagram.replaceChildren();
+ frameToken++;callouts.replaceChildren();photo.removeAttribute('src');photo.alt='';diagram.replaceChildren();hexView?.pause();
  visual.classList.remove('chapter-enter');void visual.offsetWidth;visual.classList.add('chapter-enter');
  if(ch.pose!==undefined&&project==='rover'){
    visual.dataset.mode='rover';roverIndex=ch.pose;setFallbackPose(ch.pose);visual.classList.toggle('webgl',!!model);if(model&&poses?.[ch.pose])model.show(poses[ch.pose],false);
    caption.textContent=model?'Drag to orbit · Scroll to inspect the next component':'Component visualization · Scroll to advance';
    placeCallouts();
+ }else if(ch.model==='hex'){
+   model?.pause?.();visual.dataset.mode='hex';visual.classList.remove('webgl');caption.textContent='Interactive reconstruction based on the Hiwonder robot description. Drag to orbit.';
+   if(!hexPromise&&!reduced){hexPromise=import('./hex-view.js?v=afterhours8').then(m=>m.createHexView($('hex-canvas'))).then(v=>{hexView=v;return v;}).catch(e=>{console.info('JetHexa model unavailable',e);return null;});}
+   if(reduced&&!hexPromise)hexPromise=import('./hex-view.js?v=afterhours8').then(m=>m.createHexView($('hex-canvas'))).then(v=>{hexView=v;return v;}).catch(()=>null);
+   hexPromise?.then(v=>{if(v&&project==='hexapod'&&projects[project].chapters[chapter]===ch){v.show(ch.hexPose||'neutral',reduced);if(ch.hexPose==='lift')caption.textContent='Illustrative front leg lift. Drag to inspect.';}else if(!v&&project==='hexapod'&&projects[project].chapters[chapter]===ch){visual.dataset.mode='diagram';chapterCleanup=window.chapterVisuals.graphic(diagram,'pointcloud',ch,project,reduced);caption.textContent='';}});
  }else if(ch.photo){
    model?.pause?.();visual.dataset.mode='photo';visual.classList.remove('webgl');photo.src=asset(ch.photo);photo.alt=ch.caption||ch.title;caption.textContent=ch.caption||'';
+ }else if(d.kind==='reading'){
+   model?.pause?.();visual.dataset.mode='reading';visual.classList.remove('webgl');caption.textContent='';
  }else{
-   model?.pause?.();visual.dataset.mode='diagram';visual.classList.remove('webgl');if(window.chapterVisuals){chapterCleanup=window.chapterVisuals.graphic(diagram,d.kind,ch,project,reduced);}else{drawFlow(ch.diagram||[]);}caption.textContent='';
+   model?.pause?.();visual.dataset.mode='diagram';visual.classList.remove('webgl');if(window.chapterVisuals){chapterCleanup=window.chapterVisuals.graphic(diagram,ch.visual||d.kind,ch,project,reduced);}else{drawFlow(ch.diagram||[]);}caption.textContent='';
  }
  hint.textContent=chapter===p.chapters.length-1?'Scroll to return to projects · Esc to exit':'Scroll to inspect · Esc to return to projects';announce(p.name+' — '+ch.title);
 }
@@ -212,7 +220,7 @@ function step(dir){
 function wheel(delta,mode=0){if(!delta)return;delta*=mode===1?16:mode===2?innerHeight:1;if(Math.sign(delta)!==Math.sign(wheelTotal))wheelTotal=0;wheelTotal+=delta;clearTimeout(wheelReset);wheelReset=setTimeout(()=>wheelTotal=0,160);if(Math.abs(wheelTotal)>=48){const d=Math.sign(wheelTotal);wheelTotal=0;step(d);}}
 let touch=null;caseEl.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!e.target.closest('button,a'))touch={x:e.clientX,y:e.clientY,id:e.pointerId};});caseEl.addEventListener('pointerup',e=>{if(touch&&touch.id===e.pointerId&&Math.abs(e.clientY-touch.y)>55&&Math.abs(e.clientY-touch.y)>Math.abs(e.clientX-touch.x)*1.4)step(e.clientY<touch.y?1:-1);touch=null;});caseEl.addEventListener('pointercancel',()=>touch=null);
 returnButton.onclick=()=>{galleryFromCase=true;go(2);};
-window.addEventListener('resize',()=>{if(galleryView?.active)galleryView.resize();updateGalleryMarkers();placeCallouts();model?.resize?.();});
+window.addEventListener('resize',()=>{if(galleryView?.active)galleryView.resize();updateGalleryMarkers();placeCallouts();model?.resize?.();hexView?.resize();});
 window.studio={get freeMode(){return phase==='free'||phase==='arrival'||(phase==='gallery'&&!selectionActive&&galleryReady)}, get galleryMode(){return phase==='gallery'},prepareLive:preloadGallery,async enterLive(instant=false){const v=await preloadGallery();if(!v)return false;await v.enter(galleryLayout,instant||reduced);return true;},get inCase(){return !!project},get chapterIndex(){return chapter},go,step,wheel,openSpot,free,back,onEnter(){phaseSet('arrival');hint.textContent='Scroll to begin · Drag to look around';const q=new URLSearchParams(location.search);if(q.get('project')&&projects[q.get('project')]){introViewed=true;openCase(q.get('project'));} }};
 renderGallery();
  preloadGallery();

@@ -1,5 +1,6 @@
 import {THREE,GLTFLoader,RoomEnvironment} from './vendor-runtime.js?v=inspection1';
-import {dressLab} from './lab-dressing.js?v=night7b';
+import {dressLab} from './lab-dressing.js?v=afterhours8';
+import {buildHexapod,refineRover} from './hardware-models.js?v=afterhours8';
 const B=a=>new THREE.Vector3(a[0],a[2],-a[1]),C=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=t=>t*t*(3-2*t);
 export async function createGalleryView(canvas,changed){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -22,6 +23,21 @@ export async function createGalleryView(canvas,changed){
  const files=await Promise.all(manifest.parts.map(p=>fetch('./assets/live/'+p).then(r=>{if(!r.ok)throw Error('Lab model part missing');return r.arrayBuffer()})));
  const data=await new Response(new Blob(files).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(data,'',res,rej));
+ // Replace the generic leg exhibit with a dimensional reconstruction, and
+ // relocate occupancy lighting to the former standalone hand station.
+ const remove=[],move=[];gltf.scene.traverse(o=>{
+  if(!o.isMesh)return;const n=o.name.replace(/_/g,' '),p=o.position;
+  if(/^(Hexapod lower plate|Hexapod top frame|Hexapod battery housing|Green leg link|Black servo housing|Circular servo horn|Rubber foot|Frame aluminium screw|Depth camera housing|RGB-D lens|Camera glass|Lidar sensor housing|Lidar trim)/i.test(n))remove.push(o);
+  else if(p.x<-3.9&&p.x>-5.4&&p.y>1.65&&p.y<1.91&&p.z<-6.9&&p.z>-8.05&&!/display top|pedestal|red inlay/.test(n))remove.push(o);
+  else if(/^(Hand support|Hand wrist|Hand palm|Articulated linkage|Joint housing|Finger tip|Thumb link|Thumb joint)/.test(n))remove.push(o);
+  else if(/^(Fixture housing|Luminaire|PIR sensor module|Motion sensor dome)/.test(n))move.push(o);
+  else if(/^(Occupancy sensing raised pedestal|Occupancy sensing satin display top|Occupancy sensing front red inlay)/.test(n))remove.push(o);
+ });
+ for(const o of remove)o.removeFromParent();
+ for(const o of move){o.position.x+=1.56;o.position.z+=1.84;o.position.y-=.81;}
+ // Add the actual six leg configuration at the existing display height.
+ const hex=buildHexapod(THREE,4.4);hex.root.position.set(-4.62,1.11,-7.46);hex.root.rotation.y=.16;gltf.scene.add(hex.root);
+ refineRover(THREE,gltf.scene);
  const dressing=dressLab(THREE,gltf.scene,scene);
  gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent&&!o.material?.isMeshBasicMaterial;o.receiveShadow=!o.material?.transparent&&!o.material?.isMeshBasicMaterial;}});
  // Batch immovable architectural meshes by material and attribute layout. This

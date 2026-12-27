@@ -1,4 +1,5 @@
 import {THREE,GLTFLoader,RoomEnvironment} from './vendor-runtime.js?v=inspection1';
+import {refineRover} from './hardware-models.js?v=afterhours8';
 const v=(x,y,z)=>new THREE.Vector3(x,y,z),bl=a=>v(a[0],a[2],-a[1]),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),rad=THREE.MathUtils.degToRad;
 export async function createRoverView(canvas,asset,changed){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
@@ -13,7 +14,7 @@ export async function createRoverView(canvas,asset,changed){
  const m=await fetch(asset('rover-model.json')).then(r=>{if(!r.ok)throw Error('Rover file unavailable');return r.json()});
  const arr=await Promise.all(m.parts.map(p=>fetch(asset(p)).then(r=>{if(!r.ok)throw Error('Missing model segment');return r.arrayBuffer()})));
  const bytes=await new Response(new Blob(arr).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
- const gltf=await new Promise((resolve,reject)=>new GLTFLoader().parse(bytes,'',resolve,reject));scene.add(gltf.scene);
+ const gltf=await new Promise((resolve,reject)=>new GLTFLoader().parse(bytes,'',resolve,reject));refineRover(THREE,gltf.scene);scene.add(gltf.scene);
  const names=['Chassis','Deck','DriveLeft','DriveRight','Power','Controller','IR','Sonar','IMU','Harness'],groups={};
  names.forEach(name=>{const o=gltf.scene.getObjectByName(name);if(o)groups[name]={o,base:o.position.clone()};});if(Object.keys(groups).length!==names.length)throw Error('Assembly groups unavailable');
  let cur=null,target=null,animation=0,active=false,drag=null,yawOffset=0,elevOffset=0;
