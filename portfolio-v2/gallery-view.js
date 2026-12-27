@@ -12,7 +12,7 @@ export async function createGalleryView(canvas,changed){
  lights.add(new THREE.HemisphereLight(0xaabfff,0x382632,.85));
  function point(x,y,z,color,intensity,distance){const l=new THREE.PointLight(color,intensity,distance,2);l.position.copy(B([x,y,z]));lights.add(l);}
  for(const x of [-4.4,0,4.4]){point(x,5.5,3.38,0xe0eaff,39,11);point(x,8.45,3.35,0xe1ecff,24,8);}
- for(const x of [-5.4,5.4]){for(const y of [1.8,5.7,9]){point(x,y,3.43,0x426bff,23,7);point(x,y,.45,0xff2039,9,5);}}
+ for(const x of [-5.4,5.4]){for(const y of [2.5,7.7])point(x,y,3.43,0x426bff,32,9);point(x,5.0,.45,0xff2039,17,8);}
  point(0,1.5,3.38,0x9ab8ff,22,9);point(-2.4,2.6,2.93,0xb9d2ff,14,5);
  point(-2.4,-1,1.55,0xff283b,13,5);point(2.4,-1,1.55,0xff283b,13,5);point(0,-3.4,3.5,0x9eb4ff,17,7);
  const shadow=new THREE.DirectionalLight(0xdbe6ff,.85);shadow.position.copy(B([-.7,4.75,3.45]));shadow.target.position.copy(B([0,7.3,1.3]));shadow.castShadow=true;shadow.shadow.mapSize.set(2048,2048);Object.assign(shadow.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:.1,far:20});shadow.shadow.bias=-.00045;shadow.shadow.normalBias=.027;scene.add(shadow,shadow.target);
@@ -21,6 +21,30 @@ export async function createGalleryView(canvas,changed){
  const data=await new Response(new Blob(files).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(data,'',res,rej));
  gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent;o.receiveShadow=!o.material?.transparent;const m=o.material;if(m&&/satin|graphite|trim|laminate|charcoal/i.test(m.name||'')){m.roughness=Math.max(.42,m.roughness||0);m.metalness=Math.min(.28,m.metalness||0);}if(m&&/safety glass/.test(m.name||'')){m.transparent=true;m.opacity=.12;m.depthWrite=false;m.side=THREE.DoubleSide;} }});
+ // Batch immovable architectural meshes by material and attribute layout. This
+ // preserves the Blender geometry exactly, while reducing hundreds of draw calls.
+ gltf.scene.updateMatrixWorld(true);
+ const batches=new Map(), staticMeshes=[];
+ gltf.scene.traverse(o=>{
+  if(!o.isMesh||!o.geometry||Array.isArray(o.material)||o.material?.transparent||o.isSkinnedMesh)return;
+  let parent=o;while(parent){if(/^Door(Left|Right)Live$/.test(parent.name))return;parent=parent.parent;}
+  const g=o.geometry;if(!g.attributes.position||!g.attributes.normal)return;
+  const names=Object.keys(g.attributes).sort();if(names.some(n=>g.attributes[n].isInterleavedBufferAttribute))return;
+  const key=o.material.uuid+'|'+names.map(n=>n+':'+g.attributes[n].itemSize+':'+g.attributes[n].array.constructor.name+':'+g.attributes[n].normalized).join('|');
+  if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);
+ });
+ for(const group of batches.values()){
+  if(group.length<2)continue;
+  const geometries=group.map(o=>o.geometry.clone().applyMatrix4(o.matrixWorld));
+  const names=Object.keys(geometries[0].attributes),merged=new THREE.BufferGeometry();let size=0,ic=0;
+  for(const g of geometries){size+=g.attributes.position.count;ic+=g.index?.count||g.attributes.position.count;}
+  for(const n of names){const a=geometries[0].attributes[n],dest=new a.array.constructor(size*a.itemSize);let off=0;for(const g of geometries){const ar=g.attributes[n].array;dest.set(ar,off);off+=ar.length;}merged.setAttribute(n,new THREE.BufferAttribute(dest,a.itemSize,a.normalized));}
+  const indices=new Uint32Array(ic);let v=0,k=0;for(const g of geometries){const count=g.index?.count||g.attributes.position.count;for(let i=0;i<count;i++)indices[k++]=v+(g.index?g.index.getX(i):i);v+=g.attributes.position.count;g.dispose();}
+  merged.setIndex(new THREE.BufferAttribute(indices,1));merged.computeBoundingSphere();
+  const mesh=new THREE.Mesh(merged,group[0].material);mesh.name='Static material batch';mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);for(const o of group)staticMeshes.push(o);
+ }
+ // Keep the two door groups individually animatable, and don't batch transparency.
+ for(const o of staticMeshes)o.removeFromParent();
  scene.add(gltf.scene);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  const doors=['DoorLeftLive','DoorRightLive'].map(n=>gltf.scene.getObjectByName(n)).filter(Boolean),doorOrigins=doors.map(d=>d.position.clone());
  let active=false,raf=0,current=null,resolveMotion=null,moving=false,inside=false,doorFactor=0,lookRAF=0,parallax=new THREE.Vector2(),lookTarget=new THREE.Vector2();
