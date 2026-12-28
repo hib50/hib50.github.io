@@ -68,7 +68,7 @@ function renderGallery(){
  const mark=(id,on)=>{gallery.querySelectorAll('[data-project="'+id+'"]').forEach(e=>e.classList.toggle('exhibit-hover',on));$('cursor').classList.toggle('hover',on);};
  const bindHover=b=>{let id=b.dataset.project;b.addEventListener('pointerenter',()=>mark(id,true));b.addEventListener('pointerleave',()=>mark(id,false));b.addEventListener('focus',()=>mark(id,true));b.addEventListener('blur',()=>mark(id,false));};
  exhibitOrder.forEach((id)=>{const p=projects[id],b=elem('button',shortNames[id]);b.type='button';b.dataset.project=id;b.onclick=()=>selectExhibit(id);bindHover(b);list.append(b);});
- layoutPromise=fetch('./assets/live/layout.json?v=afterhours8').then(r=>{if(!r.ok)throw Error('Gallery data unavailable');return r.json();}).then(a=>{
+ layoutPromise=fetch('./assets/live/layout.json?v=engineering9').then(r=>{if(!r.ok)throw Error('Gallery data unavailable');return r.json();}).then(a=>{
   galleryLayout=a;markers.replaceChildren();
   // Preload the high-quality tiled WebP, preserving the initial direct image if a part fails.
   if(a.galleryImageParts)Promise.all(a.galleryImageParts.map(p=>fetch('./assets/showcase/'+p).then(r=>{if(!r.ok)throw Error('Image part unavailable');return r.arrayBuffer();}))).then(parts=>{
@@ -90,7 +90,7 @@ function updateGalleryMarkers(){
 }
 function preloadGallery(){
  if(galleryPromise)return galleryPromise;
- galleryPromise=Promise.all([layoutPromise,import('./gallery-view.js?v=afterhours8').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();window.labUI?.updateHotspots();}))]).then(([layout,v])=>{if(!layout)throw Error('Layout unavailable');if(window.labUI?.entered&&!app.classList.contains('lab-live'))return null;galleryView=v;window.liveLab=v;galleryCanvas.classList.add('active');app.classList.add('lab-live');v.entrance();return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});return galleryPromise;
+ galleryPromise=Promise.all([layoutPromise,import('./gallery-view.js?v=engineering9').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();window.labUI?.updateHotspots();}))]).then(([layout,v])=>{if(!layout)throw Error('Layout unavailable');if(window.labUI?.entered&&!app.classList.contains('lab-live'))return null;galleryView=v;window.liveLab=v;galleryCanvas.classList.add('active');app.classList.add('lab-live');v.entrance();return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});return galleryPromise;
 }
 function enterGallery(){
  const token=++selectionToken;selectionActive=false;galleryReady=false;gallery.classList.remove('arrived','selecting','fallback-focus');galleryFallback.style.transform='';galleryFallback.style.transformOrigin='50% 50%';selection.textContent='';returnButton.hidden=true;
@@ -197,8 +197,8 @@ function renderChapter(){
    placeCallouts();
  }else if(ch.model==='hex'){
    model?.pause?.();visual.dataset.mode='hex';visual.classList.remove('webgl');caption.textContent='Interactive reconstruction based on the Hiwonder robot description. Drag to orbit.';
-   if(!hexPromise&&!reduced){hexPromise=import('./hex-view.js?v=afterhours8').then(m=>m.createHexView($('hex-canvas'))).then(v=>{hexView=v;return v;}).catch(e=>{console.info('JetHexa model unavailable',e);return null;});}
-   if(reduced&&!hexPromise)hexPromise=import('./hex-view.js?v=afterhours8').then(m=>m.createHexView($('hex-canvas'))).then(v=>{hexView=v;return v;}).catch(()=>null);
+   if(!hexPromise&&!reduced){hexPromise=import('./hex-view.js?v=engineering9').then(m=>m.createHexView($('hex-canvas'))).then(v=>{hexView=v;return v;}).catch(e=>{console.info('JetHexa model unavailable',e);return null;});}
+   if(reduced&&!hexPromise)hexPromise=import('./hex-view.js?v=engineering9').then(m=>m.createHexView($('hex-canvas'))).then(v=>{hexView=v;return v;}).catch(()=>null);
    hexPromise?.then(v=>{if(v&&project==='hexapod'&&projects[project].chapters[chapter]===ch){v.show(ch.hexPose||'neutral',reduced);if(ch.hexPose==='lift')caption.textContent='Illustrative front leg lift. Drag to inspect.';}else if(!v&&project==='hexapod'&&projects[project].chapters[chapter]===ch){visual.dataset.mode='diagram';chapterCleanup=window.chapterVisuals.graphic(diagram,'pointcloud',ch,project,reduced);caption.textContent='';}});
  }else if(ch.photo){
    model?.pause?.();visual.dataset.mode='photo';visual.classList.remove('webgl');photo.src=asset(ch.photo);photo.alt=ch.caption||ch.title;caption.textContent=ch.caption||'';

@@ -1,59 +1,113 @@
-// Original lightweight exhibition models. JetHexa joint dimensions from Hiwonder
-// jethexa_description.urdf.xacro, and plate dimensions from ELEGOO V4 reference STL.
-// These are visual reconstructions, not redistributed manufacturer mesh files.
-export function buildHexapod(T,scale=4.4){
+// Dimensional visual reconstruction of the Hiwonder JetHexa. Original
+// geometry, including perforated brackets, separate bus servos and sensor stack.
+export function buildHexapod(T,scale=1){
  const root=new T.Group(),v=(x,y,z)=>new T.Vector3(x,y,z);root.name='JetHexa reference reconstruction';root.scale.setScalar(scale);
- const mat=(c,metal=.12,rough=.45)=>new T.MeshStandardMaterial({color:c,metalness:metal,roughness:rough});
- const green=mat(0x4c9d3e,.58,.38),dark=mat(0x161a20,.20,.52),carbon=mat(0x252b30,.18,.48),metal=mat(0xa5a7a9,.74,.31),rubber=mat(0x111216,0,.87),board=mat(0x163e31,.15,.55),lens=mat(0x1b3c5b,.4,.17),white=mat(0xaeb6b9,.1,.5),red=mat(0xbc3f3f,.2,.5),wire=mat(0x272a30,0,.8);
- const make=(parent,geo,m,x=0,y=0,z=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};
- const box=(p,m,x,y,z,w,h,d)=>make(p,new T.BoxGeometry(w,h,d),m,x,y,z);
- const cyl=(p,m,x,y,z,r,h,axis='y',n=20)=>{let o=make(p,new T.CylinderGeometry(r,r,h,n),m,x,y,z);if(axis==='x')o.rotation.z=Math.PI/2;if(axis==='z')o.rotation.x=Math.PI/2;return o};
- const bolt=(p,x,y,z,axis='y')=>{cyl(p,metal,x,y,z,.0035,.0025,axis,12);};
- function tube(p,pts,r,m){const curve=new T.CatmullRomCurve3(pts.map(a=>v(...a)));make(p,new T.TubeGeometry(curve,14,r,7,false),m)}
- function plate(p,y,m,w=.165,l=.3556){
-  let s=new T.Shape(),a=w/2,b=l/2,k=.035;s.moveTo(-a+k,-b);s.lineTo(a-k,-b);s.lineTo(a,-b+k);s.lineTo(a,b-k);s.lineTo(a-k,b);s.lineTo(-a+k,b);s.lineTo(-a,b-k);s.lineTo(-a,-b+k);s.closePath();
-  for(const [x,z] of [[-.052,-.12],[.052,-.12],[-.052,.12],[.052,.12],[-.06,0],[.06,0]]){const h=new T.Path();h.absarc(x,z,.005,0,Math.PI*2,true);s.holes.push(h);}
-  const g=new T.ExtrudeGeometry(s,{depth:.004,bevelEnabled:true,bevelThickness:.0007,bevelSize:.0007,bevelSegments:1,steps:1,curveSegments:12});g.rotateX(-Math.PI/2);return make(p,g,m,0,y,0);
+ const mat=(color,metalness=.1,roughness=.45)=>new T.MeshStandardMaterial({color,metalness,roughness});
+ const green=mat(0x459445,.55,.34),edge=mat(0x307744,.5,.4),dark=mat(0x13171b,.15,.43),blackMetal=mat(0x272d31,.55,.35),steel=mat(0xb7bec1,.73,.3),rubber=mat(0x14171a,0,.82),board=mat(0x164435,.1,.45),lens=mat(0x102438,.5,.13),glass=mat(0x050b0f,.12,.12),blue=new T.MeshBasicMaterial({color:0x53bfee}),silver=mat(0xb7c1c6,.6,.27),copper=mat(0xa8824a,.65,.32),wire=mat(0x191a1c,0,.82);
+ function mesh(p,g,m,x=0,y=0,z=0){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+ const box=(p,m,x,y,z,w,h,d)=>mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z);
+ function cylinder(p,m,x,y,z,r,h,axis='y',n=20){const o=mesh(p,new T.CylinderGeometry(r,r,h,n),m,x,y,z);if(axis==='x')o.rotation.z=Math.PI/2;if(axis==='z')o.rotation.x=Math.PI/2;return o}
+ function screw(p,x,y,z,axis='y',radius=.0028){cylinder(p,steel,x,y,z,radius,.002,axis,12);}
+ function tube(p,points,r,m=wire){const path=new T.CatmullRomCurve3(points.map(a=>v(...a)));return mesh(p,new T.TubeGeometry(path,18,r,7,false),m)}
+ function outline(points){const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return s}
+ function hole(s,x,y,r){const p=new T.Path();p.absarc(x,y,r,0,Math.PI*2,true);s.holes.push(p)}
+ function slot(s,x,y,w,h){const p=new T.Path();p.moveTo(x-w/2,y-h/2);p.lineTo(x-w/2,y+h/2);p.lineTo(x+w/2,y+h/2);p.lineTo(x+w/2,y-h/2);p.closePath();s.holes.push(p)}
+ function extrusion(s,depth){return new T.ExtrudeGeometry(s,{depth,steps:1,bevelEnabled:true,bevelThickness:.00045,bevelSize:.00045,bevelSegments:1,curveSegments:10})}
+ // A compact hexagonal carbon/metal sandwich leaves the electronics visible.
+ function chassis(y,w,l,m){const a=w/2,b=l/2,s=outline([[-a*.65,-b],[a*.65,-b],[a,-b*.67],[a,b*.67],[a*.65,b],[-a*.65,b],[-a,b*.67],[-a,-b*.67]]);
+ for(const x of [-a*.63,a*.63])for(const z of [-b*.65,0,b*.65])hole(s,x,z,.0036);
+ for(const z of [-b*.33,b*.33])slot(s,0,z,.038,.022);
+ const g=extrusion(s,.003);g.rotateX(-Math.PI/2);return mesh(root,g,m,0,y,0)}
+ chassis(.076,.145,.260,blackMetal);chassis(.125,.159,.286,blackMetal);
+ // Green perforated front and side panels, battery inside the lower housing.
+ box(root,dark,0,.100,-.026,.097,.038,.154);
+ for(const x of [-.059,.059])for(const z of [-.098,.098]){cylinder(root,steel,x,.104,z,.0035,.049);screw(root,x,.130,z)}
+ const face=outline([[-.058,-.021],[.058,-.021],[.065,-.008],[.065,.018],[-.065,.018],[-.065,-.008]]);
+ for(const x of [-.043,-.022,.022,.043])for(const y of [-.010,.006])hole(face,x,y,.0035);
+ slot(face,0,0,.008,.024);
+ mesh(root,extrusion(face,.003),green,0,.101,.130);
+ // Separate narrow upper electronics carrier and green side cheeks.
+ chassis(.163,.123,.213,green);
+ box(root,board,0,.142,-.025,.095,.004,.104);
+ box(root,blackMetal,0,.150,-.035,.067,.015,.057);
+ for(let i=0;i<10;i++)box(root,dark,-.029+i*.006,.161,-.035,.0025,.009,.054);
+ for(let i=0;i<4;i++){box(root,silver,.053,.145,-.058+i*.026,.019,.013,.020);box(root,dark,.064,.145,-.058+i*.026,.002,.008,.014)}
+ for(let i=0;i<10;i++)box(root,copper,-.040,.146,-.074+i*.009,.004,.004,.003);
+ for(const side of [-1,1]){
+  const s=outline([[-.049,-.021],[.049,-.021],[.052,.017],[-.052,.017]]);
+  for(let j=0;j<4;j++)slot(s,-.029+j*.019,0,.010,.005);
+  const g=extrusion(s,.003);g.rotateY(Math.PI/2);mesh(root,g,green,side*.060,.145,-.054);
  }
- // JetHexa body is a layered frame with visible posts, controller and battery.
- plate(root,.119,green,.165,.3556);plate(root,.166,green,.160,.342);
- box(root,dark,0,.143,-.025,.103,.036,.185);
- for(const x of [-.055,.055])for(const z of [-.115,0,.115]){cyl(root,metal,x,.144,z,.004,.048);bolt(root,x,.172,z);}
- box(root,board,0,.178,-.045,.084,.007,.108);
- box(root,dark,0,.184,-.045,.042,.006,.040);
- for(const x of [-.038,.038]){for(let i=0;i<7;i++)box(root,metal,x,.184,-.082+i*.011,.008,.003,.004);}
- for(let i=0;i<5;i++)box(root,white,-.034+i*.017,.185,.016,.010,.008,.009);
- // Installed LiDAR is present physically but is not used for Hassan's mapping.
- cyl(root,dark,0,.197,-.082,.036,.035);cyl(root,carbon,0,.216,-.082,.037,.009);cyl(root,metal,0,.221,-.082,.031,.002);
- box(root,carbon,0,.185,.102,.084,.034,.032);box(root,white,0,.211,.132,.112,.029,.028);
- for(const x of [-.037,0,.037]){cyl(root,dark,x,.212,.147,.011,.006,'z');cyl(root,lens,x,.212,.151,.0075,.003,'z');}
+ // Tilted green OLED front plate with triangular apertures and screen.
+ const panel=new T.Group();panel.position.set(0,.147,.102);panel.rotation.x=-.30;root.add(panel);
+ const oled=outline([[-.059,-.028],[.059,-.028],[.065,-.018],[.065,.021],[-.065,.021],[-.065,-.018]]);
+ for(const s of [-1,1])for(const y of [-.010,.010]){const tr=new T.Path();tr.moveTo(s*.048-.006,y-.005);tr.lineTo(s*.048+.006,y-.005);tr.lineTo(s*.048,y+.006);tr.closePath();oled.holes.push(tr)}
+ slot(oled,0,0,.049,.018);mesh(panel,extrusion(oled,.003),green);
+ box(panel,dark,0,0,.004,.053,.021,.004);box(panel,blue,0,.003,.0065,.039,.008,.001);
+ for(const x of [-.020,.020])screw(panel,x,-.017,.004,'z');
+ // Distinct silver capsule with a black optical window and individual lenses.
+ function capsule(w,h){const s=new T.Shape(),a=w/2-h/2,r=h/2;s.moveTo(-a,-r);s.lineTo(a,-r);s.absarc(a,0,r,-Math.PI/2,Math.PI/2,false);s.lineTo(-a,r);s.absarc(-a,0,r,Math.PI/2,Math.PI*1.5,false);s.closePath();return s}
+ const cameraY=.192;
+ mesh(root,extrusion(capsule(.111,.031),.023),silver,0,cameraY,.096);
+ mesh(root,extrusion(capsule(.101,.023),.0015),glass,0,cameraY,.120);
+ for(const [x,r] of [[-.035,.008],[-.010,.004],[.009,.0045],[.034,.008]]){cylinder(root,blackMetal,x,cameraY,.122,r+.0012,.002,'z');cylinder(root,lens,x,cameraY,.124,r,.0015,'z')}
+ for(let i=0;i<10;i++)box(root,dark,-.040+i*.009,cameraY+.015,.108,.003,.0012,.011);
+ // Cylindrical LiDAR module installed on the platform, not used for this research.
+ cylinder(root,blackMetal,0,.184,-.018,.033,.031);
+ cylinder(root,dark,0,.205,-.018,.035,.016);
+ cylinder(root,blackMetal,0,.214,-.018,.034,.004);
+ const lidarWindow=box(root,glass,0,.202,.016,.022,.008,.003);lidarWindow.rotation.y=0;
+ // Antennas mounted to the rear of the electronics carrier.
+ for(const x of [-.047,.047]){cylinder(root,steel,x,.164,-.091,.006,.008);cylinder(root,dark,x,.188,-.092,.004,.043);cylinder(root,rubber,x,.247,-.092,.0032,.118, 'y',16)}
  const legs=[];
- function bracket(p,a,b,depth=.025){
-  const d=b.clone().sub(a),mid=a.clone().add(b).multiplyScalar(.5),g=new T.BoxGeometry(.013,d.length(),depth);
-  for(const off of [-.009,.009]){const o=make(p,g,green,mid.x,mid.y,mid.z+off);o.quaternion.setFromUnitVectors(v(0,1,0),d.clone().normalize());}
+ // Each assembly has independent coxa, femur and tibia pivots.
+ function servo(p,x,y,z,axis='x'){
+  const g=new T.Group();g.position.set(x,y,z);p.add(g);
+  box(g,dark,0,0,0,.034,.031,.039);
+  box(g,blackMetal,0,.0155,0,.034,.003,.037);
+  for(const s of [-1,1]){cylinder(g,blackMetal,s*.018,0,0,.012,.005,'x');cylinder(g,steel,s*.021,0,0,.0085,.0022,'x');screw(g,s*.023,0,0,'x',.0032)}
+  for(const xx of [-.012,.012])for(const zz of [-.013,.013])screw(g,xx,.017,zz);
+  box(g,steel,0,-.005,.020,.014,.010,.002);box(g,dark,0,-.005,.0215,.010,.006,.002);
+  return g;
  }
- function servo(p,at,angle,horizontal=false){
-  const g=new T.Group();g.position.copy(at);g.rotation.y=angle;p.add(g);
-  box(g,dark,0,0,0,.035,.032,.039);box(g,carbon,0,.017,0,.033,.005,.036);
-  cyl(g,metal,0,.021,0,.012,.006);cyl(g,dark,0,.025,0,.008,.004);
-  for(const x of [-.011,.011])for(const z of [-.013,.013])bolt(g,x,.021,z);
-  box(g,white,0,-.008,.022,.016,.011,.006);return g;
+ // Plate strips are actual cutout extrusions oriented along the link axis.
+ function link(p,a,b,width,m,kind){
+  const dir=b.clone().sub(a),len=dir.length(),G=new T.Group();G.position.copy(a);G.quaternion.setFromUnitVectors(v(0,1,0),dir.clone().normalize());p.add(G);
+  const s=outline([[-width*.31,0],[width*.31,0],[width*.5,.010],[width*.5,len-.012],[width*.31,len],[-width*.31,len],[-width*.5,len-.012],[-width*.5,.010]]);
+  for(const y of [.007,len-.007])hole(s,0,y,.003);
+  if(kind==='tibia'){slot(s,0,len*.28,width*.30,len*.23);slot(s,0,len*.61,width*.34,len*.12);for(let i=0;i<3;i++)hole(s,0,len*.79+i*.006,.002)}
+  else{slot(s,0,len*.49,width*.38,len*.36)}
+  const geo=extrusion(s,.0024);mesh(G,geo,m,0,0,-.011);mesh(G,geo,m,0,0,.009);
+  for(const y of [.008,len-.008]){cylinder(G,steel,0,y,0,.0025,.025,'z',12);}
+  return G
  }
- // URDF hip offsets and link lengths in metres, coxa 45 mm, femur 77 mm, tibia 123 mm.
+ // URDF reference hip offsets and nominal coxa, femur and tibia lengths.
  for(const side of [-1,1])for(const pos of [-1,0,1]){
-  const hip=v(side*(pos===0?.073535:.05098),.100,pos*.093205);
-  const angle=Math.atan2(side,pos===0?0:pos),base=new T.Group();base.position.copy(hip);base.rotation.y=angle;root.add(base);
-  const a=v(0,0,0),b=v(0,0,.04505),c=v(0,.027,.04505+Math.sqrt(.07703**2-.027**2)),d=v(0,-.114,c.z+Math.sqrt(.123**2-.105**2)*.36);
-  // Coxa reaches outward, femur rises, tibia drops to the floor.
-  d.y=c.y-Math.sqrt(.123**2-.035**2);d.z=c.z+.035;
-  servo(base,a,0);bracket(base,a,b,.027);servo(base,b,.5);bracket(base,b,c,.026);servo(base,c,.5);
-  const t=c.clone().lerp(d,.88);bracket(base,c,t,.027);const foot=make(base,new T.SphereGeometry(.012,12,8),rubber,d.x,d.y,d.z);foot.scale.set(1,.72,1);
-  tube(base,[[.009,.020,.005],[.018,.038,.045],[.018,.052,.088],[.008,.032,c.z]],.0025,wire);
-  tube(base,[[-.007,.021,.008],[-.015,.034,.048],[-.015,.048,.087],[-.008,.031,c.z]],.0016,red);
-  legs.push({g:base,front:pos===1,side});
+  const hip=new T.Group();hip.position.set(side*(pos===0?.073535:.05098),.088,pos*.093205);hip.rotation.y=Math.atan2(side,pos===0?0:pos);root.add(hip);
+  // Green near-body horn and coxa, black center joint, long green shin.
+  servo(hip,0,0,0);const coxaEnd=v(0,0,.04505);
+  link(hip,v(0,0,0),coxaEnd,.028,green,'coxa');servo(hip,0,0,.043);
+  const femur=new T.Group();femur.position.copy(coxaEnd);hip.add(femur);
+  const knee=v(0,.054,Math.sqrt(.07703**2-.054**2));
+  link(femur,v(0,0,0),knee,.033,blackMetal,'femur');
+  const kneeServo=servo(femur,knee.x,knee.y,knee.z);
+  const tibia=new T.Group();tibia.position.copy(knee);femur.add(tibia);
+  const foot=v(0,-Math.sqrt(.123**2-.026**2),.026);
+  link(tibia,v(0,0,0),foot,.030,green,'tibia');
+  const pad=mesh(tibia,new T.SphereGeometry(.010,16,10),rubber,foot.x,foot.y,foot.z);pad.scale.set(.84,.66,1);
+  tube(hip,[[.009,.017,.004],[.021,.024,.021],[.019,.010,.041],[.010,.003,.047]],.0022);
+  tube(femur,[[.012,.012,.005],[.018,.036,.020],[.018,.062,.040],[.010,knee.y+.010,knee.z]],.0021);
+  for(const s of [-1,1]){cylinder(hip,green,s*.021,.002,.020,.008,.004,'x');screw(hip,s*.024,.002,.020,'x')}
+  legs.push({femur,tibia,front:pos===1})
  }
- return{root,setLift(t){for(const l of legs){l.g.rotation.x=l.front?-.73*t:0;}}};
+ // Ground geometry exactly to the display surface, rather than floating or
+ // intersecting. All six neutral feet are constructed at the same height.
+ root.updateMatrixWorld(true);
+ const bounds=new T.Box3().setFromObject(root);const floor=bounds.min.y/scale;
+ for(const child of root.children)child.position.y-=floor;
+ return {root,setLift(t){for(const l of legs){l.femur.rotation.x=l.front?-.70*t:0;l.tibia.rotation.x=l.front?-.22*t:0;}}};
 }
+
 // Chassis shape uses factual plate dimensions, not the STL mesh itself. Adds
 // actual plate holes, slots, hardware, material separation, and circuit details.
 export function refineRover(T,root){

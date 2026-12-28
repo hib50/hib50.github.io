@@ -338,3 +338,16 @@
 #case-study[data-layout=reading] #case-visual{display:none}
 #case-study[data-layout=reading] #case-background{background:radial-gradient(ellipse at 38% 55%,#20344775,transparent 68%),#0b1018}
 @media(max-width:760px){#case-study[data-layout=reading] #case-copy{width:auto;left:6%;right:6%;top:48%;bottom:auto;transform:translateY(-50%);max-height:68vh;background:none}#case-study[data-layout=reading] #case-copy h2{font-size:36px}#case-study[data-layout=reading] #case-copy .case-body{font-size:15px}#case-study[data-layout=reading] #case-copy .case-facts{gap:15px}}
+
+/* Distinct H and I at every size, with room for the red period. */
+.hi-mark{display:inline-flex!important;align-items:baseline;gap:.075em;letter-spacing:0!important;font-family:Arial,Helvetica,sans-serif;font-weight:800;line-height:1;color:#f5f6f7;white-space:nowrap}
+.hi-mark .hi-h,.hi-mark .hi-i{color:#f5f6f7!important}
+.hi-mark .hi-i{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-weight:900}
+.hi-mark .hi-dot{color:var(--red)!important;margin-left:-.08em}
+.header .identity{gap:13px}
+.entry-ui{gap:15px;max-width:min(355px,calc(100vw - 48px))}
+.entry-title{width:100%;max-width:340px}
+.entry-title h1{font-size:clamp(28px,2.4vw,43px);letter-spacing:-.045em;line-height:1.065;max-width:340px;overflow-wrap:normal;text-wrap:balance;margin-bottom:10px}
+#app.lab-live .entry-title p,.entry-title p{font-weight:400;font-size:13px;line-height:1.6;color:#d1d8e4;max-width:315px;text-shadow:0 2px 9px #000}
+#app.lab-live .entry-title::before{content:"";position:absolute;inset:-20px -25px;z-index:-1;background:radial-gradient(ellipse at 24% 60%,#070b12c9,transparent 74%);pointer-events:none}
+@media(max-width:700px){.entry-ui{max-width:calc(100vw - 48px)}.entry-title{max-width:300px}.entry-title h1{font-size:34px}.entry-title p{font-size:12px;max-width:285px}.header .identity{gap:9px}}

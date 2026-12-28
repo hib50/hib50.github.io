@@ -1,10 +1,10 @@
 import {THREE,GLTFLoader,RoomEnvironment} from './vendor-runtime.js?v=inspection1';
 import {dressLab} from './lab-dressing.js?v=afterhours8';
-import {buildHexapod,refineRover} from './hardware-models.js?v=afterhours8';
+import {buildHexapod,refineRover} from './hardware-models.js?v=engineering9';
 const B=a=>new THREE.Vector3(a[0],a[2],-a[1]),C=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=t=>t*t*(3-2*t);
 export async function createGalleryView(canvas,changed){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
- const pixelRatio=()=>Math.min(devicePixelRatio||1,1.85,Math.sqrt(4900000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
+ const pixelRatio=()=>Math.min(Math.max(devicePixelRatio||1,1.35),1.85,Math.sqrt(5900000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;
  // One static shadow pass; lower material/light complexity leaves the budget
  // for a crisp, high-resolution view and responsive camera.
@@ -36,7 +36,11 @@ export async function createGalleryView(canvas,changed){
  for(const o of remove)o.removeFromParent();
  for(const o of move){o.position.x+=1.56;o.position.z+=1.84;o.position.y-=.81;}
  // Add the actual six leg configuration at the existing display height.
- const hex=buildHexapod(THREE,4.4);hex.root.position.set(-4.62,1.11,-7.46);hex.root.rotation.y=.16;gltf.scene.add(hex.root);
+ const hex=buildHexapod(THREE);hex.root.rotation.y=.12;hex.root.updateMatrixWorld(true);
+ const hb=new THREE.Box3().setFromObject(hex.root),hs=hb.getSize(new THREE.Vector3()),hc=hb.getCenter(new THREE.Vector3());
+ // Keep a clear border on the tabletop and place every foot on the finish.
+ const sf=Math.min(1.95/hs.x,1.57/hs.z,1.04/hs.y);hex.root.scale.setScalar(sf);
+ hex.root.position.set(-4.62-hc.x*sf,1.11-hb.min.y*sf,-7.46-hc.z*sf);gltf.scene.add(hex.root);
  refineRover(THREE,gltf.scene);
  const dressing=dressLab(THREE,gltf.scene,scene);
  gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent&&!o.material?.isMeshBasicMaterial;o.receiveShadow=!o.material?.transparent&&!o.material?.isMeshBasicMaterial;}});
