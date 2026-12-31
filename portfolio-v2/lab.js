@@ -8,7 +8,7 @@ const spots=[
 {id:'pcb',title:'RP2040 sensor board',p:[-2.25,1.63,-7.10],size:[1.15,.50,1]},
 {id:'rover',title:'Autonomous rover',p:[0,1.78,-7.32],size:[1.55,1.0,1.45]},
 {id:'daylight',title:'Daylight harvesting',p:[2.30,1.63,-7.10],size:[1.34,.72,.65]},
-{id:'vision',title:'Gesture control',p:[-.98,2.30,-9.35],size:[.83,.80,.80]},
+{id:'vision',title:'Gesture controlled turret',p:[-.98,2.41,-9.35],size:[.83,.80,.80]},
 {id:'occupancy',title:'Occupancy lighting',p:[4.61,1.63,-7.46],size:[1.1,.80,.70]},
 {id:'awards',title:'Achievements and certifications',p:[5.84,2.15,-5.78],size:[.12,1.15,3.7]},
 {id:'leadership',title:'Leadership',p:[-5.84,2.15,-5.78],size:[.12,1.15,3.7]},

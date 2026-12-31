@@ -8,3 +8,9 @@ The ELEGOO Smart Robot Car Kit V4 exhibit is an original visual reconstruction r
 Source: https://github.com/elegooofficial/ELEGOO-Smart-Robot-Car-Kit-V4.0
 
 Project photographs and technical results come from the portfolio owner's existing project materials. Lighting results are anonymous rounded model estimates. All other conceptual plots are labelled as illustrations.
+
+The gesture-controlled foam toy exhibit is a nonfunctional original visual reconstruction, based on the appearance of the build referenced by the portfolio owner. It is not a mechanical construction plan or an original photograph.
+Reference: https://www.reddit.com/r/arduino/comments/dk4ft6/i_managed_to_finish_my_bluetooth_nerf_turret/
+
+Leadership and volunteering descriptions are based on the owner's public LinkedIn profile and supplied records.
+Source: https://ca.linkedin.com/in/hassaniib

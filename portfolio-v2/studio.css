@@ -351,3 +351,17 @@
 #app.lab-live .entry-title p,.entry-title p{font-weight:400;font-size:13px;line-height:1.6;color:#d1d8e4;max-width:315px;text-shadow:0 2px 9px #000}
 #app.lab-live .entry-title::before{content:"";position:absolute;inset:-20px -25px;z-index:-1;background:radial-gradient(ellipse at 24% 60%,#070b12c9,transparent 74%);pointer-events:none}
 @media(max-width:700px){.entry-ui{max-width:calc(100vw - 48px)}.entry-title{max-width:300px}.entry-title h1{font-size:34px}.entry-title p{font-size:12px;max-width:285px}.header .identity{gap:9px}}
+
+/* Project inspection, personal interests and expanded leadership tour. */
+#turret-canvas{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;pointer-events:none;touch-action:none}
+#visual-stage[data-mode=turret] #turret-canvas{visibility:visible;pointer-events:auto;cursor:grab}
+#visual-stage[data-mode=turret] #turret-canvas:active{cursor:grabbing}
+#story[data-variant=interests] .story-facts,#app.lab-live #story[data-variant=interests] .story-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
+#story[data-variant=interests] .story-fact:nth-child(2n)::before{background:#83b9ff;box-shadow:0 0 10px #83b9ff83}
+#story[data-kind=leadership] .story-title{font-size:clamp(36px,5.1vw,72px);line-height:1.05}
+#story[data-kind=leadership] .story-item p{font-size:clamp(12px,1.02vw,15px)}
+#story[data-kind=leadership] .story-item{padding-bottom:12px}
+.story-sources{display:flex;gap:18px;flex-wrap:wrap;margin-top:19px}
+.story-sources a{font-size:12px;color:#9fc6f3;text-decoration:none;border-bottom:1px solid #83b9ff60;padding-bottom:4px}
+.story-sources a:hover,.story-sources a:focus-visible{color:#fff;border-color:#fff}
+@media(max-width:650px){#story[data-variant=interests] .story-facts,#app.lab-live #story[data-variant=interests] .story-facts{gap:12px}.story-sources{margin-top:15px}#story[data-kind=leadership] .story-title{font-size:38px}}

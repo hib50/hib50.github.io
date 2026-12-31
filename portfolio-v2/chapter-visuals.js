@@ -6,9 +6,9 @@ const plans={
  daylight:[['photo','hero','amber'],['photo','reverse','blue'],['tunnel','wide','amber'],['circuit','wide','blue'],['daycurve','field','amber'],['logging','reverse','blue'],['daylightResult','results','amber'],['photo','reverse','red']],
  rover:[['assembly','hero','amber'],['explode','wide','blue'],['drive','inspect','amber'],['photo','reverse','blue'],['heading','field','red'],['maze','wide','blue'],['runs','results','amber'],['reading','reading','blue']],
  hexapod:[['hex','hero','green'],['pointcloud','wide','green'],['hex','inspect','blue'],['photo','reverse','green'],['reading','reading','blue']],
- pcb:[['photo','hero','green'],['photo','reverse','blue'],['photo','field','green']],
- vision:[['gesture','hero','blue'],['serial','reverse','amber'],['reading','reading','blue']],
- occupancy:[['coverage','hero','amber'],['occupancyTest','wide','blue'],['occupancyResult','results','amber']]
+ pcb:[['photo','hero','green'],['photo','reverse','blue'],['photo','field','green'],['reading','reading','blue']],
+ vision:[['turret','hero','amber'],['turret','inspect','blue'],['gesture','wide','blue'],['serial','reverse','amber'],['reading','reading','red'],['turret','results','blue']],
+ occupancy:[['coverage','hero','amber'],['occupancyTest','wide','blue'],['reading','reading','blue'],['occupancyResult','results','amber']]
 };
 const colors={amber:'#efb269',blue:'#83b9ff',red:'#ff7889',green:'#86d5ad'};
 const $=(tag,cls,t)=>{let e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;return e;};

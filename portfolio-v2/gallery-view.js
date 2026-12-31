@@ -1,6 +1,7 @@
 import {THREE,GLTFLoader,RoomEnvironment} from './vendor-runtime.js?v=inspection1';
 import {dressLab} from './lab-dressing.js?v=afterhours8';
 import {buildHexapod,refineRover} from './hardware-models.js?v=engineering9';
+import {buildTurret} from './turret-model.js?v=engineering10';
 const B=a=>new THREE.Vector3(a[0],a[2],-a[1]),C=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=t=>t*t*(3-2*t);
 export async function createGalleryView(canvas,changed){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -29,6 +30,8 @@ export async function createGalleryView(canvas,changed){
   if(!o.isMesh)return;const n=o.name.replace(/_/g,' '),p=o.position;
   if(/^(Hexapod lower plate|Hexapod top frame|Hexapod battery housing|Green leg link|Black servo housing|Circular servo horn|Rubber foot|Frame aluminium screw|Depth camera housing|RGB-D lens|Camera glass|Lidar sensor housing|Lidar trim)/i.test(n))remove.push(o);
   else if(p.x<-3.9&&p.x>-5.4&&p.y>1.65&&p.y<1.91&&p.z<-6.9&&p.z>-8.05&&!/display top|pedestal|red inlay/.test(n))remove.push(o);
+  else if(/^(Gesture turret base|Pan servo housing|Tilt yoke|Camera cradle|Camera lens)/.test(n)&&p.z<-8.8)remove.push(o);
+  else if(p.x>-.92&&p.x<-.25&&p.y>1.99&&p.y<2.18&&p.z<-8.8&&p.z>-9.35&&/^(PCB substrate|MCU package|SMD pads|Gold header|USB connector|Chip resistor|PCB trace)/.test(n))remove.push(o);
   else if(/^(Hand support|Hand wrist|Hand palm|Articulated linkage|Joint housing|Finger tip|Thumb link|Thumb joint)/.test(n))remove.push(o);
   else if(/^(Fixture housing|Luminaire|PIR sensor module|Motion sensor dome)/.test(n))move.push(o);
   else if(/^(Occupancy sensing raised pedestal|Occupancy sensing satin display top|Occupancy sensing front red inlay)/.test(n))remove.push(o);
@@ -41,6 +44,10 @@ export async function createGalleryView(canvas,changed){
  // Keep a clear border on the tabletop and place every foot on the finish.
  const sf=Math.min(1.95/hs.x,1.57/hs.z,1.04/hs.y);hex.root.scale.setScalar(sf);
  hex.root.position.set(-4.62-hc.x*sf,1.11-hb.min.y*sf,-7.46-hc.z*sf);gltf.scene.add(hex.root);
+ const turret=buildTurret(THREE);turret.root.rotation.y=.22;turret.root.updateMatrixWorld(true);
+ const tb=new THREE.Box3().setFromObject(turret.root),ts=tb.getSize(new THREE.Vector3()),tc=tb.getCenter(new THREE.Vector3());
+ const tf=Math.min(1.30/ts.x,1.06/ts.z,.95/ts.y);turret.root.scale.setScalar(tf);
+ turret.root.position.set(-.98-tc.x*tf,1.93-tb.min.y*tf,-9.35-tc.z*tf);gltf.scene.add(turret.root);
  refineRover(THREE,gltf.scene);
  const dressing=dressLab(THREE,gltf.scene,scene);
  gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent&&!o.material?.isMeshBasicMaterial;o.receiveShadow=!o.material?.transparent&&!o.material?.isMeshBasicMaterial;}});

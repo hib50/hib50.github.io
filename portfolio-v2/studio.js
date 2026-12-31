@@ -2,8 +2,8 @@
 const $=id=>document.getElementById(id),app=$('app'),story=$('story'),inner=$('story-inner'),gallery=$('gallery'),caseEl=$('case-study'),copy=$('case-copy'),visual=$('visual-stage'),frame=$('rover-frame'),canvas=$('rover-canvas'),photo=$('case-photo'),diagram=$('case-diagram'),callouts=$('callouts'),caption=$('visual-caption'),hint=$('hint-text'),returnButton=$('return-gallery'),progress=$('tour-progress');
 const content=window.portfolioContent, projects=content.projects, reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const asset=n=>'./assets/rebuild/'+n, clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const stageNames=['About me','Outside the classroom','Projects','Achievements and certifications','Leadership','Connect'];
-let chapterCleanup=null,hexView=null,hexPromise=null;
+const stageNames=['About me','Outside the classroom','Projects','Achievements and certifications','VP Finance','VP Academics and advocacy','Mentoring and outreach','Community leadership','Experience','Connect'];
+let chapterCleanup=null,hexView=null,hexPromise=null,turretView=null,turretPromise=null;
 let galleryView=null, galleryPromise=null, galleryLayout=null, selectionToken=0, selectionActive=false, galleryReady=false;
 let stage=-1,phase='arrival',introViewed=false,project=null,chapter=0,wheelAt=0,wheelTotal=0,wheelReset=0,storyTimer=0,frameToken=0,modelPromise,model=null,poses=null,anchors=null,roverIndex=0;
 const reveal=(el,delay=0)=>{el.classList.add('reveal-line');el.style.setProperty('--delay',reduced?'0ms':delay+'ms');return el;};
@@ -15,20 +15,21 @@ function orient(y,p,z=1){if(galleryView?.inside)return;window.labPanorama?.orien
 function phaseSet(p){if(p!=='gallery'&&p!=='approach'){selectionToken++;selectionActive=false;$('cursor')?.classList.remove('hover');}phase=p;app.dataset.phase=p;window.labUI?.resetEdge();window.labUI?.updateHotspots();}
 function announce(t){$('live-status').textContent=t;}
 function setProgress(n){progress.classList.toggle('active',n>=0);progress.querySelector('i').style.width=((n+1)/stageNames.length*100)+'%';progress.querySelector('span').textContent=stageNames[n]||'';}
-function clearCase(){chapterCleanup?.();chapterCleanup=null;if(project){frameToken++;model?.pause?.();hexView?.pause();project=null;}show(caseEl,false);returnButton.hidden=true;callouts.replaceChildren();}
+function clearCase(){chapterCleanup?.();chapterCleanup=null;if(project){frameToken++;model?.pause?.();hexView?.pause();turretView?.pause();project=null;}show(caseEl,false);returnButton.hidden=true;callouts.replaceChildren();}
 function renderStory(kind,data){
- show(story,false);story.dataset.kind=kind;inner.replaceChildren();inner.classList.add('scroll-copy');
+ show(story,false);story.dataset.kind=kind;story.dataset.variant=data.variant||'';inner.replaceChildren();inner.classList.add('scroll-copy');
  const head=elem('div',null,'story-head');
  if(data.sub)revealAppend(head,elem('p',data.sub,'story-sub'),80);
  revealAppend(head,elem('h1',data.title,'story-title'),160);
  if(data.body)revealAppend(head,elem('p',data.body,'story-body'),300);inner.append(head);
  if(data.items){const facts=elem('div',null,'story-facts');data.items.forEach(([a,b],i)=>{let e=elem('div',null,'story-fact');e.append(elem('strong',a),elem('span',b));revealAppend(facts,e,500+i*150);});inner.append(facts);}
  if(data.list){const l=elem('div',null,'story-list');data.list.forEach(([a,b,c],i)=>{const d=elem('article',null,'story-item');d.append(elem('h3',a),elem('strong',b));if(c)d.append(elem('p',c));revealAppend(l,d,360+i*115);});inner.append(l);}
- if(data.contact){const row=elem('div',null,'story-contact');const a=elem('a','GitHub ↗');a.href='https://github.com/hib50';a.target='_blank';a.rel='noopener';const b=elem('button','Explore projects ↗');b.type='button';b.onclick=()=>go(2);row.append(a,b);revealAppend(inner,row,480);}
+ if(data.links){const row=elem('div',null,'story-sources');data.links.forEach(([label,url])=>{const a=elem('a',label+' ↗');a.href=url;a.target='_blank';a.rel='noopener';row.append(a);});revealAppend(inner,row,650);}
+ if(data.contact){const row=elem('div',null,'story-contact');const a=elem('a','GitHub ↗');a.href='https://github.com/hib50';a.target='_blank';a.rel='noopener';const b=elem('button','Explore projects ↗');b.type='button';b.onclick=()=>go(2);const li=elem('a','LinkedIn ↗');li.href='https://ca.linkedin.com/in/hassaniib';li.target='_blank';li.rel='noopener';row.append(a,li,b);revealAppend(inner,row,480);}
  show(story,true);inner.scrollTop=0;
 }
 function go(n){
- if(!window.labUI?.entered)return;n=clamp(n,0,5);clearTimeout(storyTimer);clearCase();stage=n;setProgress(n);show(story,false);show(gallery,false);
+ if(!window.labUI?.entered)return;n=clamp(n,0,stageNames.length-1);clearTimeout(storyTimer);clearCase();stage=n;setProgress(n);show(story,false);show(gallery,false);
  if(n===0||n===1){
    introViewed=true;phaseSet('story');focus('about',1.50);renderStory('profile',content.profile[n]);
    hint.textContent=n===0?'Scroll to continue · Drag to look around':'Scroll to reveal the projects · Drag to look around';
@@ -37,8 +38,8 @@ function go(n){
    phaseSet('gallery');orient(0,.04,1);show(gallery,true);returnButton.hidden=true;hint.textContent='Select any project · Drag to look around · Scroll to achievements';enterGallery();
  }else if(n===3){
    phaseSet('story');focus('awards',1.45);renderStory('awards',{title:'Achievements and certifications',body:'Certifications and experience I have gained while studying engineering.',list:content.awards});hint.textContent='Scroll to leadership · Drag to look around';
- }else if(n===4){
-   phaseSet('story');focus('leadership',1.30);renderStory('leadership',{title:'Leadership',body:'Making engineering resources, mentorship and student initiatives more accessible at Toronto Metropolitan University.',list:content.leadership});hint.textContent='Scroll to connect · Drag to look around';
+ }else if(n>=4&&n<=8){
+   phaseSet('story');if(n===4||n===8||!galleryView?.inside)focus('leadership',1.3);renderStory('leadership',content.leadershipChapters[n-4]);hint.textContent='Scroll to '+(n===8?'connect':stageNames[n+1].toLowerCase())+' · Drag to look around';
  }else{
    phaseSet('story');focus('connect',1.2);renderStory('contact',{title:'Connect',sub:'Mechatronics, robotics and hardware',body:'I am interested in opportunities in robotics, automation, mechanical design and embedded hardware. You can find more of my work on GitHub.',contact:true});hint.textContent='Scroll up to revisit · Drag to look around';
  }
@@ -55,12 +56,12 @@ function openSpot(id){
  if(id==='about'){go(0);return;}
  if(id==='awards'){go(3);return;}
  if(id==='leadership'){go(4);return;}
- if(id==='connect'){go(5);return;}
+ if(id==='connect'){go(stageNames.length-1);return;}
  if(id==='hand')id='hexapod';
  if(projects[id]){if(phase==='gallery')selectExhibit(id);else {go(2);selectExhibit(id);}}
 }
 const exhibitOrder=['hexapod','pcb','rover','daylight','occupancy','vision'];
-const shortNames={hexapod:'JetHexa',pcb:'RP2040 board',vision:'Gesture control',rover:'Autonomous rover',daylight:'Daylight harvesting',occupancy:'Occupancy lighting'};
+const shortNames={hexapod:'JetHexa',pcb:'RP2040 board',vision:'Gesture controlled turret',rover:'Autonomous rover',daylight:'Daylight harvesting',occupancy:'Occupancy lighting'};
 const galleryScene=$('gallery-stage'),galleryFallback=$('gallery-fallback'),galleryCanvas=$('gallery-canvas'),markers=$('gallery-markers'),selection=$('gallery-selection');
 let galleryFromCase=false,layoutPromise=null;
 function renderGallery(){
@@ -68,7 +69,7 @@ function renderGallery(){
  const mark=(id,on)=>{gallery.querySelectorAll('[data-project="'+id+'"]').forEach(e=>e.classList.toggle('exhibit-hover',on));$('cursor').classList.toggle('hover',on);};
  const bindHover=b=>{let id=b.dataset.project;b.addEventListener('pointerenter',()=>mark(id,true));b.addEventListener('pointerleave',()=>mark(id,false));b.addEventListener('focus',()=>mark(id,true));b.addEventListener('blur',()=>mark(id,false));};
  exhibitOrder.forEach((id)=>{const p=projects[id],b=elem('button',shortNames[id]);b.type='button';b.dataset.project=id;b.onclick=()=>selectExhibit(id);bindHover(b);list.append(b);});
- layoutPromise=fetch('./assets/live/layout.json?v=engineering9').then(r=>{if(!r.ok)throw Error('Gallery data unavailable');return r.json();}).then(a=>{
+ layoutPromise=fetch('./assets/live/layout.json?v=engineering10').then(r=>{if(!r.ok)throw Error('Gallery data unavailable');return r.json();}).then(a=>{
   galleryLayout=a;markers.replaceChildren();
   // Preload the high-quality tiled WebP, preserving the initial direct image if a part fails.
   if(a.galleryImageParts)Promise.all(a.galleryImageParts.map(p=>fetch('./assets/showcase/'+p).then(r=>{if(!r.ok)throw Error('Image part unavailable');return r.arrayBuffer();}))).then(parts=>{
@@ -90,7 +91,7 @@ function updateGalleryMarkers(){
 }
 function preloadGallery(){
  if(galleryPromise)return galleryPromise;
- galleryPromise=Promise.all([layoutPromise,import('./gallery-view.js?v=engineering9').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();window.labUI?.updateHotspots();}))]).then(([layout,v])=>{if(!layout)throw Error('Layout unavailable');if(window.labUI?.entered&&!app.classList.contains('lab-live'))return null;galleryView=v;window.liveLab=v;galleryCanvas.classList.add('active');app.classList.add('lab-live');v.entrance();return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});return galleryPromise;
+ galleryPromise=Promise.all([layoutPromise,import('./gallery-view.js?v=engineering10').then(m=>m.createGalleryView(galleryCanvas,()=>{updateGalleryMarkers();window.labUI?.updateHotspots();}))]).then(([layout,v])=>{if(!layout)throw Error('Layout unavailable');if(window.labUI?.entered&&!app.classList.contains('lab-live'))return null;galleryView=v;window.liveLab=v;galleryCanvas.classList.add('active');app.classList.add('lab-live');v.entrance();return v;}).catch(e=>{console.info('Gallery render fallback active.',e);return null;});return galleryPromise;
 }
 function enterGallery(){
  const token=++selectionToken;selectionActive=false;galleryReady=false;gallery.classList.remove('arrived','selecting','fallback-focus');galleryFallback.style.transform='';galleryFallback.style.transformOrigin='50% 50%';selection.textContent='';returnButton.hidden=true;
@@ -189,12 +190,16 @@ function renderChapter(){
  if(ch.facts){const facts=elem('div',null,'case-facts');ch.facts.forEach(([a,b],i)=>{const item=elem('div',null,'case-fact');item.style.setProperty('--fact-delay',(510+i*140)+'ms');item.append(elem('strong',a),elem('span',b));facts.append(item);});copy.append(facts);}
  const bc=caseEl.querySelector('.case-breadcrumb');bc.textContent='Projects / ';bc.append(elem('span',p.name));caseEl.querySelector('.case-track i').style.width=((chapter+1)/p.chapters.length*100)+'%';
  const ix=$('case-index');ix.replaceChildren(elem('span',String(chapter+1).padStart(2,'0')),document.createTextNode(' / '+String(p.chapters.length).padStart(2,'0')));
- frameToken++;callouts.replaceChildren();photo.removeAttribute('src');photo.alt='';diagram.replaceChildren();hexView?.pause();
+ frameToken++;callouts.replaceChildren();photo.removeAttribute('src');photo.alt='';diagram.replaceChildren();hexView?.pause();turretView?.pause();
  visual.classList.remove('chapter-enter');void visual.offsetWidth;visual.classList.add('chapter-enter');
  if(ch.pose!==undefined&&project==='rover'){
    visual.dataset.mode='rover';roverIndex=ch.pose;setFallbackPose(ch.pose);visual.classList.toggle('webgl',!!model);if(model&&poses?.[ch.pose])model.show(poses[ch.pose],false);
    caption.textContent=model?'Drag to orbit · Scroll to inspect the next component':'Component visualization · Scroll to advance';
    placeCallouts();
+ }else if(ch.model==='turret'){
+   model?.pause?.();visual.dataset.mode='photo';visual.classList.remove('webgl');photo.src=asset('turret-model.jpg');photo.alt='Visual reconstruction of the foam toy demonstrator';caption.textContent='Visual reconstruction based on the referenced foam dart build.';
+   if(!turretPromise)turretPromise=import('./turret-view.js?v=engineering10').then(m=>m.createTurretView($('turret-canvas'))).then(v=>{turretView=v;return v;}).catch(e=>{console.info('Using rendered turret illustration',e);return null;});
+   turretPromise.then(v=>{if(v&&project==='vision'&&projects[project].chapters[chapter]===ch){visual.dataset.mode='turret';v.show(ch.turretPose||'neutral',reduced);caption.textContent='Visual reconstruction. Drag to orbit.';}});
  }else if(ch.model==='hex'){
    model?.pause?.();visual.dataset.mode='hex';visual.classList.remove('webgl');caption.textContent='Interactive reconstruction based on the Hiwonder robot description. Drag to orbit.';
    if(!hexPromise&&!reduced){hexPromise=import('./hex-view.js?v=engineering9').then(m=>m.createHexView($('hex-canvas'))).then(v=>{hexView=v;return v;}).catch(e=>{console.info('JetHexa model unavailable',e);return null;});}
@@ -214,13 +219,13 @@ function step(dir){
  if(selectionActive)return;
  if(project){const p=projects[project];let n=chapter+dir;if(n<0||n>=p.chapters.length){galleryFromCase=true;go(2);return;}chapter=n;renderChapter();return;}
  if(phase==='arrival'){go(0);return;}
- if(phase==='free'){go(introViewed?clamp(stage<0?0:stage+dir,0,5):0);return;}
+ if(phase==='free'){go(introViewed?clamp(stage<0?0:stage+dir,0,stageNames.length-1):0);return;}
  go(stage+dir);
 }
 function wheel(delta,mode=0){if(!delta)return;delta*=mode===1?16:mode===2?innerHeight:1;if(Math.sign(delta)!==Math.sign(wheelTotal))wheelTotal=0;wheelTotal+=delta;clearTimeout(wheelReset);wheelReset=setTimeout(()=>wheelTotal=0,160);if(Math.abs(wheelTotal)>=48){const d=Math.sign(wheelTotal);wheelTotal=0;step(d);}}
-let touch=null;caseEl.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!e.target.closest('button,a'))touch={x:e.clientX,y:e.clientY,id:e.pointerId};});caseEl.addEventListener('pointerup',e=>{if(touch&&touch.id===e.pointerId&&Math.abs(e.clientY-touch.y)>55&&Math.abs(e.clientY-touch.y)>Math.abs(e.clientX-touch.x)*1.4)step(e.clientY<touch.y?1:-1);touch=null;});caseEl.addEventListener('pointercancel',()=>touch=null);
+let touch=null;caseEl.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!e.target.closest('button,a,canvas'))touch={x:e.clientX,y:e.clientY,id:e.pointerId};});caseEl.addEventListener('pointerup',e=>{if(touch&&touch.id===e.pointerId&&Math.abs(e.clientY-touch.y)>55&&Math.abs(e.clientY-touch.y)>Math.abs(e.clientX-touch.x)*1.4)step(e.clientY<touch.y?1:-1);touch=null;});caseEl.addEventListener('pointercancel',()=>touch=null);
 returnButton.onclick=()=>{galleryFromCase=true;go(2);};
-window.addEventListener('resize',()=>{if(galleryView?.active)galleryView.resize();updateGalleryMarkers();placeCallouts();model?.resize?.();hexView?.resize();});
+window.addEventListener('resize',()=>{if(galleryView?.active)galleryView.resize();updateGalleryMarkers();placeCallouts();model?.resize?.();hexView?.resize();turretView?.resize();});
 window.studio={get freeMode(){return phase==='free'||phase==='arrival'||(phase==='gallery'&&!selectionActive&&galleryReady)}, get galleryMode(){return phase==='gallery'},prepareLive:preloadGallery,async enterLive(instant=false){const v=await preloadGallery();if(!v)return false;await v.enter(galleryLayout,instant||reduced);return true;},get inCase(){return !!project},get chapterIndex(){return chapter},go,step,wheel,openSpot,free,back,onEnter(){phaseSet('arrival');hint.textContent='Scroll to begin · Drag to look around';const q=new URLSearchParams(location.search);if(q.get('project')&&projects[q.get('project')]){introViewed=true;openCase(q.get('project'));} }};
 renderGallery();
  preloadGallery();
