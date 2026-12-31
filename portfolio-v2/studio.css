@@ -365,3 +365,74 @@
 .story-sources a{font-size:12px;color:#9fc6f3;text-decoration:none;border-bottom:1px solid #83b9ff60;padding-bottom:4px}
 .story-sources a:hover,.story-sources a:focus-visible{color:#fff;border-color:#fff}
 @media(max-width:650px){#story[data-variant=interests] .story-facts,#app.lab-live #story[data-variant=interests] .story-facts{gap:12px}.story-sources{margin-top:15px}#story[data-kind=leadership] .story-title{font-size:38px}}
+
+/* The tour uses a single manual vertical scroll path even on touch. */
+#story-inner,#case-copy{overscroll-behavior:contain;scroll-behavior:auto;scrollbar-color:#a05061 transparent;scrollbar-width:thin}
+#story-inner::-webkit-scrollbar,#case-copy::-webkit-scrollbar{width:5px}
+#story-inner::-webkit-scrollbar-thumb,#case-copy::-webkit-scrollbar-thumb{background:#a05061;border-radius:5px}
+
+/* Each stop has its own composition and choreography, while keeping typography
+   and the existing dark laboratory identity consistent. */
+#app[data-mode=tour] #hint{white-space:normal;text-align:center;line-height:1.4}
+#app[data-phase=story] .hint-orbit,#app[data-phase=case] .hint-orbit{display:none}
+#story[data-scene=bio] .story-title{animation-name:story-mask}
+#story[data-scene=bio] .story-body{animation:none}
+#story[data-scene=bio] .bio-sentence{display:inline;animation-name:story-fade;animation-duration:.55s}
+#story[data-scene=bio] .story-fact{animation-name:story-strip}
+#story[data-scene=interests]{place-items:center}
+#app.lab-live #story[data-scene=interests]{place-items:center end;background:linear-gradient(90deg,transparent 8%,#08101a55 50%,#070b11af)}
+#story[data-scene=interests] #story-inner,#app.lab-live #story[data-scene=interests] #story-inner{width:min(680px,90vw);background:linear-gradient(145deg,#101b29f2,#0b1420eb);border:1px solid #6f9bc45c}
+#story[data-scene=interests] #story-inner::after{background:#8cb8ed;box-shadow:0 0 18px #83b9ff}
+#story[data-scene=interests] .story-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+#story[data-scene=interests] .story-fact{border:1px solid #6487b23b;background:#1323378c;padding:13px;animation-name:story-tile}
+#story[data-scene=interests] .story-fact:nth-child(2n){animation-name:story-tile-right}
+#story[data-scene=interests] .story-title{animation-name:story-slide}
+#story[data-scene=awards] #story-inner{border:1px solid #ac895852;background:linear-gradient(125deg,#16181bea,#101317ed);max-width:960px}
+#story[data-scene=awards] .story-item{border:1px solid #ad91603b;border-radius:2px;padding:15px 17px;background:linear-gradient(130deg,#b58a3510,transparent);animation-name:story-award}
+#story[data-scene=awards] .story-item strong{color:#dfbc8c}
+#story[data-scene=awards] .story-title{animation-name:story-award}
+#story[data-scene=finance] #story-inner{border-left-color:#73c7b5;background:linear-gradient(120deg,#0c1b1d,#0b131beb)}
+#story[data-scene=finance] .story-list{grid-template-columns:1fr;gap:0;margin-top:18px}
+#story[data-scene=finance] .story-item{border-left:0;padding:10px 0;display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,2fr);column-gap:20px;animation-name:story-strip}
+#story[data-scene=finance] .story-item h3{grid-column:1;grid-row:1;margin:0 0 6px;color:#d8f0ea}
+#story[data-scene=finance] .story-item strong{grid-column:1;grid-row:2;color:#8fcebf;margin:0}
+#story[data-scene=finance] .story-item p{grid-column:2;grid-row:1/3;align-self:center}
+#story[data-scene=academics] #story-inner{border:0;border-top:1px solid #809adf70;background:linear-gradient(135deg,#11192af5,#0a101aeb)}
+#story[data-scene=academics] .story-list{grid-template-columns:1fr;gap:0;margin-left:6px;border-left:1px solid #8aaef18c;padding-left:18px}
+#story[data-scene=academics] .story-item{border:0;padding:8px 0 10px 5px;animation-name:story-slide}
+#story[data-scene=academics] .story-item::before{content:'';position:absolute;left:-23px;top:12px;width:7px;height:7px;background:#aac7ff;border-radius:50%;box-shadow:0 0 12px #8aaef1}
+#story[data-scene=academics] .story-item strong{color:#a7bff1}
+#story[data-scene=outreach] #story-inner{border-left-color:#e0a65b;background:linear-gradient(140deg,#211b18f5,#0c131bed)}
+#story[data-scene=outreach] .story-list{gap:13px}
+#story[data-scene=outreach] .story-item{border:1px solid #d1a36b36;padding:16px;animation-name:story-tile}
+#story[data-scene=outreach] .story-item:nth-child(2n){animation-name:story-tile-right}
+#story[data-scene=outreach] .story-item strong{color:#e3be89}
+#story[data-scene=community] #story-inner{background:linear-gradient(155deg,#23151bf5,#10141beb);border-left-color:#da758b}
+#story[data-scene=community] .story-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:19px}
+#story[data-scene=community] .story-item{border:0;border-bottom:1px solid #d17c9370;padding:14px 0;animation-name:story-lift}
+#story[data-scene=community] .story-item strong{color:#e6a0ab}
+#story[data-scene=experience] #story-inner{background:linear-gradient(135deg,#161b24f5,#0a111bea);border-left:1px solid #8aa8d070}
+#story[data-scene=experience] .story-list{gap:15px 22px}
+#story[data-scene=experience] .story-item{background:#2230485c;border:0;border-left:2px solid #738fb9;padding:14px 16px;animation-name:story-slide}
+#story[data-scene=experience] .story-item:nth-child(2n){animation-name:story-slide-right}
+#story[data-scene=contact]{place-items:center}
+#story[data-scene=contact] #story-inner{max-width:760px;border:0;border-top:1px solid #f17a8b70;text-align:center;background:linear-gradient(145deg,#141b24f0,#0a1019e0)}
+#story[data-scene=contact] .story-contact{justify-content:center}
+#story[data-scene=contact] .reveal-line{animation-name:story-fade}
+@keyframes story-mask{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+@keyframes story-strip{from{opacity:0;clip-path:inset(0 100% 0 0);transform:translateX(-8px)}to{opacity:1;clip-path:inset(0);transform:none}}
+@keyframes story-fade{from{opacity:0}to{opacity:1}}
+@keyframes story-slide{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+@keyframes story-slide-right{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes story-tile{from{opacity:0;transform:translate(-14px,14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes story-tile-right{from{opacity:0;transform:translate(14px,14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes story-award{from{opacity:0;transform:perspective(750px) rotateX(-9deg) translateY(14px)}to{opacity:1;transform:none}}
+@keyframes story-lift{from{opacity:0;transform:translateY(27px)}to{opacity:1;transform:none}}
+@media(max-width:700px){
+ #app.lab-live #story[data-scene=interests]{place-items:end center;padding:70px 14px 58px}
+ #app.lab-live #story[data-scene=interests] #story-inner{width:100%;max-height:68vh;padding:20px}
+ #story[data-scene=community] .story-list,#story[data-scene=awards] .story-list,#story[data-scene=outreach] .story-list,#story[data-scene=experience] .story-list{grid-template-columns:1fr}
+ #story[data-scene=finance] .story-item{display:block}#story[data-scene=finance] .story-item strong{margin-bottom:6px}
+ #story[data-scene=interests] .story-fact{padding:9px}
+}
+@media(prefers-reduced-motion:reduce){#story .reveal-line{animation:none!important;opacity:1!important;transform:none!important;clip-path:none!important}}

@@ -8,7 +8,7 @@ const plans={
  hexapod:[['hex','hero','green'],['pointcloud','wide','green'],['hex','inspect','blue'],['photo','reverse','green'],['reading','reading','blue']],
  pcb:[['photo','hero','green'],['photo','reverse','blue'],['photo','field','green'],['reading','reading','blue']],
  vision:[['turret','hero','amber'],['turret','inspect','blue'],['gesture','wide','blue'],['serial','reverse','amber'],['reading','reading','red'],['turret','results','blue']],
- occupancy:[['coverage','hero','amber'],['occupancyTest','wide','blue'],['reading','reading','blue'],['occupancyResult','results','amber']]
+ occupancy:[['photo','hero','amber'],['occupancyTest','wide','blue'],['reading','reading','blue'],['occupancyResult','results','amber']]
 };
 const colors={amber:'#efb269',blue:'#83b9ff',red:'#ff7889',green:'#86d5ad'};
 const $=(tag,cls,t)=>{let e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;return e;};

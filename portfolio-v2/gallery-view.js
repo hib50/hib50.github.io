@@ -1,6 +1,7 @@
 import {THREE,GLTFLoader,RoomEnvironment} from './vendor-runtime.js?v=inspection1';
 import {dressLab} from './lab-dressing.js?v=afterhours8';
 import {buildHexapod,refineRover} from './hardware-models.js?v=engineering9';
+import {buildLighting} from './lighting-models.js?v=tour12';
 import {buildTurret} from './turret-model.js?v=engineering10';
 const B=a=>new THREE.Vector3(a[0],a[2],-a[1]),C=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=t=>t*t*(3-2*t);
 export async function createGalleryView(canvas,changed){
@@ -26,18 +27,18 @@ export async function createGalleryView(canvas,changed){
  const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(data,'',res,rej));
  // Replace the generic leg exhibit with a dimensional reconstruction, and
  // relocate occupancy lighting to the former standalone hand station.
- const remove=[],move=[];gltf.scene.traverse(o=>{
+ const remove=[];gltf.scene.traverse(o=>{
   if(!o.isMesh)return;const n=o.name.replace(/_/g,' '),p=o.position;
   if(/^(Hexapod lower plate|Hexapod top frame|Hexapod battery housing|Green leg link|Black servo housing|Circular servo horn|Rubber foot|Frame aluminium screw|Depth camera housing|RGB-D lens|Camera glass|Lidar sensor housing|Lidar trim)/i.test(n))remove.push(o);
   else if(p.x<-3.9&&p.x>-5.4&&p.y>1.65&&p.y<1.91&&p.z<-6.9&&p.z>-8.05&&!/display top|pedestal|red inlay/.test(n))remove.push(o);
   else if(/^(Gesture turret base|Pan servo housing|Tilt yoke|Camera cradle|Camera lens)/.test(n)&&p.z<-8.8)remove.push(o);
   else if(p.x>-.92&&p.x<-.25&&p.y>1.99&&p.y<2.18&&p.z<-8.8&&p.z>-9.35&&/^(PCB substrate|MCU package|SMD pads|Gold header|USB connector|Chip resistor|PCB trace)/.test(n))remove.push(o);
   else if(/^(Hand support|Hand wrist|Hand palm|Articulated linkage|Joint housing|Finger tip|Thumb link|Thumb joint)/.test(n))remove.push(o);
-  else if(/^(Fixture housing|Luminaire|PIR sensor module|Motion sensor dome)/.test(n))move.push(o);
+  else if(/^(Fixture housing|Luminaire|PIR sensor module|Motion sensor dome|Optical panel housing|LED panel diffuser|Black optical tunnel enclosure|Sensor breakout|Sensor front chip)/.test(n))remove.push(o);
   else if(/^(Occupancy sensing raised pedestal|Occupancy sensing satin display top|Occupancy sensing front red inlay)/.test(n))remove.push(o);
  });
  for(const o of remove)o.removeFromParent();
- for(const o of move){o.position.x+=1.56;o.position.z+=1.84;o.position.y-=.81;}
+ for(const [kind,x,y,z] of [['daylight',2.3,1.24,-7.1],['occupancy',4.61,1.13,-7.46]]){const rig=buildLighting(THREE,kind);rig.position.set(x,y,z);gltf.scene.add(rig);}
  // Add the actual six leg configuration at the existing display height.
  const hex=buildHexapod(THREE);hex.root.rotation.y=.12;hex.root.updateMatrixWorld(true);
  const hb=new THREE.Box3().setFromObject(hex.root),hs=hb.getSize(new THREE.Vector3()),hc=hb.getCenter(new THREE.Vector3());
@@ -162,6 +163,6 @@ export async function createGalleryView(canvas,changed){
  const projected=new THREE.Vector3(),viewPos=new THREE.Vector3();
  function projectWorld(p){if(!active||!current)return null;projected.set(...p);const depth=-viewPos.copy(projected).applyMatrix4(camera.matrixWorldInverse).z;if(depth<.055)return null;projected.project(camera);if(projected.z>1||projected.z<-1)return null;return{x:(projected.x*.5+.5)*w,y:(-projected.y*.5+.5)*h,depth};}
  function project(p){let q=projectWorld([p[0],p[2],-p[1]]);return q?[q.x,q.y]:null;}
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();active=false;stop();canvas.classList.remove('active');document.getElementById('app').classList.remove('lab-live');changed();});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();active=false;inside=false;stop();canvas.classList.remove('active');document.getElementById('app').classList.remove('lab-live');changed();});
  return{entrance,enter,overview,approach,focus,project,projectWorld,resize,look,hoverLook,finish,get inside(){return inside;},get active(){return active;},get moving(){return !!motion;},pause(){active=false;stop();},stats(){return{drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,width:canvas.width,height:canvas.height}}};
 }
